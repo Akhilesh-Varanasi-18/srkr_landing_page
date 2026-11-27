@@ -1,0 +1,123 @@
+// =============================================================
+// Floating "back to top" button (components/srkr/back-to-top.jsx)
+// Used on the landing page and on every /admin page. Colours come
+// from the --srkr-* tokens in _srkr-theme.scss.
+// =============================================================
+
+.srkr-btt {
+  // Overridden inside the admin shell on phones, where the nav is a floating
+  // bottom tab bar this would otherwise sit on top of.
+  --btt-size: 50px;
+  --btt-inset: 26px;
+  --btt-bottom: var(--btt-inset);
+
+  position: fixed;
+  right: var(--btt-inset);
+  bottom: var(--btt-bottom);
+  z-index: 1200;          // above page content, below the lightbox (2000)
+
+  width: var(--btt-size);
+  height: var(--btt-size);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--srkr-white);
+  color: var(--srkr-primary);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.05);
+  cursor: pointer;
+
+  // Hidden state. `visibility` is animated too so the faded-out button cannot
+  // swallow clicks over whatever sits underneath it.
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(14px) scale(0.9);
+  transition:
+    opacity 0.45s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.45s,
+    box-shadow 0.25s ease,
+    background 0.25s ease,
+    color 0.25s ease;
+
+  &.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0) scale(1);
+    transition-delay: 0s;   // cancel the visibility delay on the way in
+  }
+
+  &:hover {
+    background: var(--srkr-primary);
+    color: var(--srkr-white);
+    box-shadow: var(--srkr-shadow-coral-glow);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--srkr-primary);
+    outline-offset: 3px;
+  }
+
+  &:active { transform: translateY(0) scale(0.94); }
+
+  @media (max-width: 575px) {
+    --btt-size: 46px;
+    --btt-inset: 16px;
+  }
+}
+
+// The progress ring. Rotated so the stroke starts at 12 o'clock and closes
+// clockwise as the page is scrolled.
+.srkr-btt__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+
+  circle {
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+}
+
+.srkr-btt__track { stroke: var(--srkr-border); }
+
+.srkr-btt__progress {
+  stroke: var(--srkr-primary);
+  // stroke-dashoffset is written each frame by back-to-top.jsx; transitioning
+  // it would fight the scroll and lag behind the thumb.
+  transition: stroke 0.25s ease;
+}
+
+.srkr-btt:hover .srkr-btt__track { stroke: rgba(255, 255, 255, 0.35); }
+.srkr-btt:hover .srkr-btt__progress { stroke: var(--srkr-white); }
+
+.srkr-btt__arrow {
+  position: relative;
+  width: 19px;
+  height: 19px;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.srkr-btt:hover .srkr-btt__arrow { transform: translateY(-2px); }
+
+// Admin phones: the module rail becomes a floating glass tab bar pinned to the
+// bottom (see _srkr-coding-shell.scss), so lift the button clear of it.
+@media (max-width: 640px) {
+  .cp-shell .srkr-btt {
+    --btt-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .srkr-btt,
+  .srkr-btt__arrow {
+    transition: opacity 0.2s linear, visibility 0s linear 0.2s;
+    transform: none;
+  }
+  .srkr-btt.is-visible { transform: none; transition-delay: 0s; }
+}

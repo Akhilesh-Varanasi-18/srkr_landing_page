@@ -40,3 +40,13 @@ next-env.d.ts
 
 # student data exports — contain names/mobiles/emails; never push these to a shared repo
 *.csv
+
+# internal reference material — LMS ObjectIds, DB notes, program internals.
+# local only; do not push.
+*.pdf
+CLAUDE.md
+
+# Original event photographs (~300MB of 4K images with student faces).
+# The web-ready 16:9 webp derivatives under public/assets/images/srkr/events/
+# are what ships; these originals stay local. See UNUSED-PHOTOS.md inside.
+/event_photos_source/

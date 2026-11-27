@@ -6,6 +6,7 @@ import LoginGate from '../dashboard/login-gate';
 import AdminRail, { activeModule } from './admin-rail';
 import { AdminContext } from './admin-context';
 import { useMedia } from '../dashboard/coding/hooks';
+import BackToTop from '../back-to-top';
 
 // The frame every /admin page renders inside: the passcode gate, the ambient
 // glass backdrop, the module rail and the content column. Modules only render once
@@ -108,6 +109,7 @@ export default function AdminShell({ children }) {
                     onSignOut={signOut}
                 />
                 <div className="cp-main">{children}</div>
+                <BackToTop />
             </div>
         </AdminContext.Provider>
     );

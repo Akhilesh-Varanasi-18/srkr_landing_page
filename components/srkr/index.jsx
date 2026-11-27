@@ -5,6 +5,8 @@ import WhoWeAre from './who-we-are';
 import Programs from './programs';
 import Courses from './courses';
 import Team from './team';
+import Events from './events';
+import BackToTop from './back-to-top';
 import SrkrFooter from './srkr-footer';
 import RegistrationModal from './registration-modal';
 import AnnouncementModal from './announcement-modal';
@@ -93,9 +95,13 @@ const SrkrMain = () => {
             <Programs onOpenRegister={handleOpenRegister} />
             <Courses onOpenRegister={handleOpenRegister} />
             <Team />
+            <Events />
             <div id="contact">
                 <SrkrFooter />
             </div>
+
+            {/* Scroll-progress ring + jump to top; shared with /admin */}
+            <BackToTop />
 
             {/* Student Registration Modal Pop-up */}
             <RegistrationModal

@@ -1,0 +1,960 @@
+// =============================================================
+// Events: "Moments That Define Us" (components/srkr/events.jsx)
+// Carousel of 16:9 event cards + a detail view with an adaptive
+// photo gallery. Colours come from the
+// --srkr-* tokens in _srkr-theme.scss.
+// =============================================================
+
+.srkr-events {
+  position: relative;
+  background: var(--srkr-bg-body);
+  padding: 44px 0 64px;
+  overflow-x: clip; // side cards may peek past the viewport edge
+
+  @media (max-width: 767px) { padding: 34px 0 48px; }
+}
+
+.srkr-events-glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  pointer-events: none;
+  opacity: 0.55;
+  z-index: 0;
+}
+.srkr-events-glow-1 {
+  top: -40px; right: 6%;
+  width: 440px; height: 440px;
+  background: radial-gradient(circle, rgba(226, 84, 76, 0.16) 0%, transparent 70%);
+}
+.srkr-events-glow-2 {
+  bottom: 0; left: 4%;
+  width: 480px; height: 480px;
+  background: radial-gradient(circle, rgba(242, 166, 59, 0.14) 0%, transparent 70%);
+}
+
+.srkr-events-container {
+  position: relative;
+  z-index: 1;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+
+  @media (max-width: 575px) { padding: 0 16px; }
+}
+
+.srkr-events .srkr-section-title {
+  margin-bottom: 30px;
+
+  .srkr-section-badge {
+    margin-bottom: 10px;
+    letter-spacing: 0.02em;
+  }
+
+  h2 {
+    margin-top: 0;
+    margin-bottom: 8px;
+    font-size: 32px;
+    @media (max-width: 767px) { font-size: 26px; }
+  }
+
+  p {
+    max-width: 640px;
+    margin: 0 auto;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--srkr-body);
+    @media (max-width: 767px) { font-size: 13.5px; }
+  }
+}
+
+// -------------------------------------------------------------
+// Carousel
+// -------------------------------------------------------------
+.srkr-events-carousel {
+  --event-card-w: min(720px, 64vw);
+  @media (max-width: 767px) { --event-card-w: 84vw; }
+  @media (max-width: 575px) { --event-card-w: 86vw; }
+}
+
+.srkr-events-stage {
+  position: relative;
+  touch-action: pan-y;
+  user-select: none;
+
+  // Spacer that gives the stage the active card's height.
+  &::before {
+    content: '';
+    display: block;
+    width: var(--event-card-w);
+    aspect-ratio: 16 / 9;
+    margin: 0 auto;
+  }
+}
+
+.srkr-event-card {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--event-card-w);
+  margin-left: calc(var(--event-card-w) / -2);
+  aspect-ratio: 16 / 9;
+  cursor: pointer;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+
+  &.is-active { cursor: default; }
+}
+
+.srkr-event-flyer {
+  position: relative;
+  transform-origin: 0 0;
+  backface-visibility: hidden;
+
+  // Shadow, radius and position are animated by the FLIP keyframes in JS.
+  &.is-flying {
+    z-index: 40;
+    will-change: transform;
+  }
+}
+
+// The chosen card "lifts" while the others dissolve.
+.srkr-event-card-media {
+  transition: box-shadow 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.srkr-events-carousel.is-opening .srkr-event-card.is-active .srkr-event-card-media {
+  box-shadow: 0 34px 80px rgba(15, 23, 42, 0.30);
+}
+
+.srkr-event-card-media {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--srkr-radius-big);
+  overflow: hidden;
+  background: var(--srkr-bg-section-alt);
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.16);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+.srkr-event-card.is-active:hover .srkr-event-card-media img { transform: scale(1.04); }
+
+.srkr-event-card-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 20px 20px;
+  border-radius: var(--srkr-radius-big);
+  background: linear-gradient(180deg, rgba(3, 8, 25, 0.28) 0%, rgba(3, 8, 25, 0) 28%, rgba(3, 8, 25, 0) 42%, rgba(3, 8, 25, 0.86) 100%);
+  pointer-events: none;
+
+  .srkr-event-explore-btn { pointer-events: auto; }
+
+  @media (max-width: 575px) { padding: 12px 12px 12px; }
+}
+
+.srkr-event-card:not(.is-active) .srkr-event-card-body { opacity: 0; }
+.srkr-event-card-body { transition: opacity 0.4s ease; }
+
+.srkr-event-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.srkr-event-date-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 58px;
+  padding: 7px 10px 6px;
+  border-radius: 12px;
+  background: var(--srkr-white);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.18);
+  line-height: 1;
+
+  strong {
+    font-family: var(--srkr-font-heading);
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--srkr-primary);
+  }
+
+  span {
+    margin-top: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--srkr-heading-alt);
+  }
+
+  @media (max-width: 575px) {
+    min-width: 46px;
+    padding: 5px 7px;
+    border-radius: 9px;
+    strong { font-size: 16px; }
+    span { font-size: 8.5px; margin-top: 3px; }
+  }
+}
+
+.srkr-event-category-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: var(--srkr-white);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  @media (max-width: 575px) { padding: 4px 9px; font-size: 9.5px; }
+}
+
+.srkr-event-card-body {
+  max-width: 560px;
+
+  h3 {
+    margin: 0 0 6px;
+    font-family: var(--srkr-font-primary);
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: var(--srkr-white);
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.3);
+  }
+
+  p {
+    margin: 0 0 14px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.86);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  @media (max-width: 991px) {
+    h3 { font-size: 21px; }
+    p { font-size: 13px; -webkit-line-clamp: 1; margin-bottom: 10px; }
+  }
+
+  @media (max-width: 575px) {
+    h3 { font-size: 15.5px; margin-bottom: 8px; }
+    p { display: none; }
+  }
+}
+
+.srkr-event-explore-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: var(--srkr-radius);
+  background: var(--srkr-gradient-primary);
+  color: var(--srkr-white);
+  font-family: var(--srkr-font-primary);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--srkr-transition), box-shadow var(--srkr-transition);
+
+  svg { width: 16px; height: 16px; transition: transform var(--srkr-transition); }
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--srkr-shadow-coral-glow);
+    svg { transform: translateX(3px); }
+  }
+
+  &:focus-visible { outline: 3px solid rgba(255, 255, 255, 0.85); outline-offset: 2px; }
+
+  @media (max-width: 575px) {
+    padding: 7px 12px;
+    font-size: 12px;
+    border-radius: 8px;
+    svg { width: 13px; height: 13px; }
+  }
+}
+
+// Controls: arrows, autoplay dots, counter
+.srkr-events-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.srkr-events-arrow {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--srkr-border);
+  background: var(--srkr-white);
+  color: var(--srkr-heading);
+  box-shadow: var(--srkr-shadow-neutral);
+  cursor: pointer;
+  transition: all 0.2s ease;
+
+  svg { width: 18px; height: 18px; }
+
+  &:hover {
+    background: var(--srkr-primary);
+    border-color: var(--srkr-primary);
+    color: var(--srkr-white);
+    box-shadow: var(--srkr-shadow-coral-glow);
+  }
+
+  &:focus-visible { outline: 2px solid var(--srkr-primary); outline-offset: 2px; }
+
+  @media (max-width: 575px) {
+    width: 36px;
+    height: 36px;
+    svg { width: 16px; height: 16px; }
+  }
+}
+
+.srkr-events-dots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.srkr-events-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--srkr-border-slate);
+  overflow: hidden;
+  cursor: pointer;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+
+  &:hover { background: var(--srkr-muted); }
+
+  &.is-active {
+    width: 34px;
+    background: rgba(226, 84, 76, 0.2);
+  }
+}
+
+.srkr-events-dot-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--srkr-gradient-primary);
+  transform-origin: left center;
+  will-change: transform;
+
+  // Progress is written each frame by the autoplay clock in events.jsx.
+  &.is-static { transform: none !important; }
+}
+
+.srkr-events-counter {
+  min-width: 54px;
+  text-align: center;
+  font-family: var(--srkr-font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--srkr-heading);
+
+  small { font-size: 12px; font-weight: 600; color: var(--srkr-muted); }
+}
+
+@media (max-width: 575px) {
+  .srkr-events-controls { gap: 10px; margin-top: 18px; }
+  .srkr-events-controls .srkr-events-counter { display: none; }
+  .srkr-events-dots { gap: 6px; }
+  .srkr-events-dot { width: 7px; height: 7px; }
+  .srkr-events-dot.is-active { width: 26px; }
+}
+
+// -------------------------------------------------------------
+// Detail view
+// -------------------------------------------------------------
+.srkr-event-detail-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.srkr-event-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px 9px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--srkr-border);
+  background: var(--srkr-white);
+  color: var(--srkr-heading);
+  font-family: var(--srkr-font-primary);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--srkr-shadow-neutral);
+  transition: all 0.2s ease;
+
+  svg { width: 17px; height: 17px; transition: transform 0.2s ease; }
+
+  &:hover {
+    border-color: var(--srkr-primary);
+    color: var(--srkr-primary);
+    svg { transform: translateX(-3px); }
+  }
+}
+
+.srkr-event-detail-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.srkr-event-detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
+  gap: 44px;
+  align-items: start;
+
+  // Tablets stack rather than keeping two columns. Side by side at this width
+  // the gallery only gets ~380px, which both shrinks the photos and leaves a
+  // tall band of empty space under them next to the much longer story.
+  // Full-width stacked, the same photos are nearly twice the size.
+  @media (max-width: 991px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  @media (max-width: 767px) { gap: 26px; }
+}
+
+// Photo gallery: a 16:9 cover on top, then uniform tiles in rows.
+//
+// Tiles take the event's own photo ratio (--tile-ratio, set inline by
+// events.jsx from `tile` in events-data.js), so the build only ever resizes
+// and object-fit: cover has nothing left to trim.
+//
+// Row sizes come from each event's `rows`, picked so the gallery column lands
+// near the height of the story column beside it.
+.srkr-event-gallery {
+  --gal-gap: 14px;
+  --tile-ratio: 16 / 9; // fallback only; events.jsx sets the real one inline
+  @media (max-width: 575px) { --gal-gap: 10px; }
+}
+
+.srkr-event-gallery-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gal-gap);
+  margin-top: var(--gal-gap);
+}
+
+.srkr-event-gallery-row {
+  display: grid;
+  gap: var(--gal-gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  &.cols-1 { grid-template-columns: minmax(0, 1fr); }
+  &.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  &.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  // 768–991px the gallery is stacked and full width, so 3 and 4 across still
+  // read fine. Below that the column narrows enough to need folding.
+  @media (max-width: 767px) {
+    &.cols-3,
+    &.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  // Phones: every row goes single-column. These photographs are rooms full of
+  // people, and the whole point of picking them was that the faces read — two
+  // across on a 390px screen is a 174px-wide tile, which throws that away.
+  // Full-width costs scroll depth and buys back the content.
+  @media (max-width: 575px) {
+    grid-template-columns: minmax(0, 1fr);
+    &.cols-2,
+    &.cols-3,
+    &.cols-4 { grid-template-columns: minmax(0, 1fr); }
+  }
+}
+
+.srkr-event-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  border-radius: var(--srkr-radius-big);
+  overflow: hidden;
+  background: var(--srkr-bg-section-alt);
+  box-shadow: var(--srkr-shadow-card);
+  cursor: zoom-in;
+
+  // The cover stays 16:9 whatever the tiles do — the carousel card and the
+  // detail hero must share a ratio or the FLIP flight between them distorts.
+  &.is-cover { aspect-ratio: 16 / 9; }
+  &.is-photo { aspect-ratio: var(--tile-ratio); }
+
+  // Photo layers: the incoming photo cross-fades over the outgoing one.
+  .srkr-event-tile-media {
+    position: absolute;
+    inset: 0;
+    display: block;
+    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    backface-visibility: hidden;
+
+    img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      backface-visibility: hidden;
+    }
+  }
+
+  &:hover .srkr-event-tile-media { transform: scale(1.05); }
+  .srkr-event-tile-zoom { z-index: 3; }
+  &:hover .srkr-event-tile-zoom { opacity: 1; transform: scale(1); }
+  &:focus-visible { outline: 3px solid var(--srkr-primary); outline-offset: 3px; }
+
+  @media (max-width: 575px) { border-radius: 12px; }
+}
+
+.srkr-event-tile-zoom {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--srkr-heading);
+  opacity: 0;
+  transform: scale(0.85);
+  transition: all 0.25s ease;
+
+  svg { width: 15px; height: 15px; }
+
+  @media (hover: none) { display: none; }
+}
+
+// Story column
+.srkr-event-info {
+  @media (min-width: 992px) {
+    position: sticky;
+    top: 100px;
+  }
+}
+
+.srkr-event-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--srkr-primary);
+
+  &::before {
+    content: '';
+    width: 28px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--srkr-gradient-primary);
+  }
+}
+
+// Date / Venue / Format fact tiles
+.srkr-event-info { container-type: inline-size; }
+
+.srkr-event-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 20px;
+}
+
+// Narrow story column: two tiles side by side, the third full width.
+@container (max-width: 540px) {
+  .srkr-event-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .srkr-event-fact:last-child { grid-column: 1 / -1; }
+}
+
+.srkr-event-fact {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--srkr-bg-warm-offwhite);
+  border: 1px solid var(--srkr-border-warm);
+}
+
+.srkr-event-fact-icon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--srkr-gradient-primary);
+  color: var(--srkr-white);
+  box-shadow: 0 6px 16px rgba(226, 84, 76, 0.22);
+
+  svg { width: 16px; height: 16px; }
+}
+
+.srkr-event-fact-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  small {
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--srkr-muted);
+  }
+
+  strong,
+  time {
+    font-size: 13.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--srkr-heading);
+  }
+
+  em {
+    font-style: normal;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--srkr-body-alt);
+  }
+}
+
+.srkr-event-title {
+  margin: 0 0 16px;
+  font-family: var(--srkr-font-primary);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--srkr-heading);
+
+  @media (max-width: 991px) { font-size: 28px; }
+  @media (max-width: 575px) { font-size: 24px; }
+}
+
+.srkr-event-lead {
+  margin: 0 0 22px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--srkr-body);
+
+  @media (max-width: 575px) { font-size: 15px; }
+}
+
+// Column count follows the number of stats an event actually has, so a
+// two-stat event gets two full-width tiles instead of a hole on the right.
+.srkr-event-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 26px;
+
+  &.cols-1 { grid-template-columns: minmax(0, 1fr); }
+  &.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.srkr-event-stat {
+  padding: 14px 14px 12px;
+  border-radius: 14px;
+  background: var(--srkr-bg-warm-offwhite);
+  border: 1px solid var(--srkr-border-warm);
+  text-align: center;
+
+  strong {
+    display: block;
+    font-family: var(--srkr-font-heading);
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.1;
+    background: var(--srkr-gradient-primary);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  span {
+    display: block;
+    margin-top: 4px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--srkr-muted);
+  }
+
+  @media (max-width: 575px) {
+    padding: 11px 6px 10px;
+    strong { font-size: 21px; }
+    span { font-size: 10px; letter-spacing: 0.03em; }
+  }
+}
+
+.srkr-event-block {
+  margin-bottom: 22px;
+
+  h4 {
+    margin: 0 0 10px;
+    font-family: var(--srkr-font-primary);
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--srkr-heading);
+
+    span { color: var(--srkr-primary); }
+  }
+
+  p {
+    margin: 0 0 10px;
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: var(--srkr-body-alt);
+  }
+}
+
+.srkr-event-highlights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--srkr-body);
+  }
+}
+
+.srkr-event-check {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin-top: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--srkr-gradient-primary);
+  color: var(--srkr-white);
+
+  svg { width: 12px; height: 12px; }
+}
+
+.srkr-event-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 24px;
+
+  span {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--srkr-bg-section);
+    border: 1px solid var(--srkr-border);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--srkr-body-alt);
+  }
+}
+
+.srkr-event-upnext {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border-radius: var(--srkr-radius-big);
+  border: 1px solid var(--srkr-border);
+  background: var(--srkr-white);
+  box-shadow: var(--srkr-shadow-card);
+  text-align: left;
+  font-family: var(--srkr-font-primary);
+  cursor: pointer;
+  transition: all 0.25s ease;
+
+  &:hover {
+    border-color: rgba(226, 84, 76, 0.45);
+    box-shadow: var(--srkr-shadow-hover);
+    transform: translateY(-2px);
+
+    .srkr-event-upnext-arrow { background: var(--srkr-primary); color: var(--srkr-white); transform: translateX(2px); }
+    .srkr-event-upnext-thumb img { transform: scale(1.06); }
+  }
+}
+
+.srkr-event-upnext-thumb {
+  flex-shrink: 0;
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+
+  img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.5s ease, opacity 0.7s cubic-bezier(0.4, 0, 0.2, 1); }
+
+  @media (max-width: 575px) { width: 88px; }
+}
+
+.srkr-event-upnext-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  small {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--srkr-primary);
+  }
+
+  strong {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: var(--srkr-heading);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  em {
+    font-style: normal;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--srkr-muted);
+  }
+}
+
+.srkr-event-upnext-arrow {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--srkr-bg-coral-tint);
+  color: var(--srkr-primary);
+  transition: all 0.25s ease;
+
+  svg { width: 17px; height: 17px; }
+}
+
+// -------------------------------------------------------------
+// Lightbox
+// -------------------------------------------------------------
+.srkr-event-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 64px 20px 24px;
+  background: var(--srkr-gallery-scrim);
+
+  img {
+    grid-area: 1 / 1;
+    max-width: min(1200px, 100%);
+    max-height: calc(100vh - 170px);
+    object-fit: contain;
+    border-radius: 14px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  }
+}
+
+.srkr-event-lightbox-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--srkr-white);
+  cursor: pointer;
+  transition: background 0.2s ease;
+
+  svg { width: 20px; height: 20px; }
+  &:hover { background: var(--srkr-primary); border-color: var(--srkr-primary); }
+}
+
+.srkr-event-lightbox-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+// Stack lightbox photos so they cross-fade in place instead of jumping.
+.srkr-event-lightbox-frame {
+  display: grid;
+  place-items: center;
+  max-width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .srkr-event-card-media img,
+  .srkr-event-tile-media,
+  .srkr-event-upnext-thumb img { transition: none; }
+}
+
+// Images fade in once loaded instead of popping in (see FadeInImg in events.jsx).
+.srkr-fade-img { opacity: 0; }
+.srkr-fade-img.is-loaded { opacity: 1; }
