@@ -73,7 +73,9 @@ const EMPTY_FORM = {
     programKey: DEFAULT_PROGRAM_KEY,
     cgpa: '',
     activeBacklogs: '',
-    timeSlot: ''
+    timeSlot: '',
+    eapcetRank: '',
+    jeeRank: ''
 };
 
 // What a shortlisted (roster-gated) student actually types; everything else in
@@ -407,6 +409,10 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
     const [isSuccess, setIsSuccess] = useState(false);
     const [regId, setRegId] = useState('');
     const [submitError, setSubmitError] = useState('');
+    // Set when the server says this student was SELECTED into an earlier intake.
+    // They get a dedicated panel instead of two red fields on a form they should
+    // not be filling in at all. { intake, message }
+    const [enrolled, setEnrolled] = useState(null);
     // Which closed program the user just tried to pick, for the notice.
     const [closedNotice, setClosedNotice] = useState('');
     // The shortlisted student the form was pre-filled for (roster-gated intakes).
@@ -429,6 +435,7 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
             setErrors({});
             setIsSubmitting(false);
             setSubmitError('');
+            setEnrolled(null);
             setRegId('');
             setClosedNotice('');
             setIdentity(null);
@@ -456,6 +463,8 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
             nextValue = (rest.length ? `${whole}.${rest.join('')}` : whole).slice(0, FIELD_LIMITS.cgpa);
         } else if (name === 'activeBacklogs') {
             nextValue = value.replace(/[^\d]/g, '').slice(0, FIELD_LIMITS.activeBacklogs);
+        } else if (name === 'eapcetRank' || name === 'jeeRank') {
+            nextValue = value.replace(/[^\d]/g, '').slice(0, FIELD_LIMITS[name]);
         }
         setFormData(prev => ({ ...prev, [name]: nextValue }));
         if (errors[name]) setErrors(prev => ({ ...prev, [name]: '' }));
@@ -486,7 +495,9 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
             branch: student.branch || '',
             cgpa: '',
             activeBacklogs: '',
-            timeSlot: ''
+            timeSlot: '',
+            eapcetRank: '',
+            jeeRank: ''
         }));
         setErrors({});
         setSubmitError('');
@@ -545,6 +556,12 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
             }
 
             if (!response.ok || !result?.success) {
+                // Already enrolled from an earlier intake: not a field to fix, so
+                // the form is replaced by a panel that says so plainly.
+                if (result?.alreadyEnrolled) {
+                    setEnrolled({ intake: result.enrolledIntake || '', message: result.message || '' });
+                    return;
+                }
                 // Field-level problems (invalid or already registered) go back onto
                 // the inputs; anything else becomes a single banner message.
                 if (result?.errors && Object.keys(result.errors).length > 0) {
@@ -746,6 +763,12 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
                                     ? <>Register for <span>{program.programName}</span></>
                                     : <>Registrations are <span>Closed</span></>}
                             </h2>
+                            {/* A repeat intake says so right under the title, so a student
+                                who already registered for an earlier batch can tell at a
+                                glance that this is a different one. */}
+                            {program.open && program.intakeLabel && (
+                                <span className="srkr-reg-intake-chip">{program.intakeLabel}</span>
+                            )}
                             <p>
                                 {program.open
                                     ? `${program.audience}${gated ? ' · SkillUp Coder shortlist only' : ''}`
@@ -826,11 +849,56 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
                         )}
 
                         {/* Step 1 (roster-gated intakes): find yourself in the shortlist */}
-                        {program.open && gated && !identity && (
+                        {/* Already enrolled from an earlier intake (the Bamboo Coder
+                            Batch 1 shortlist). Replaces the form outright: there is no
+                            field for them to correct, and a seat in the new intake is
+                            not theirs to take.
+
+                            It carries srkr-reg-closed-card too — the action-button
+                            styles are nested under that class, so reusing it keeps one
+                            set of rules; the srkr-reg-enrolled-* rules are qualified
+                            with .srkr-reg-modal-container and out-specify it where
+                            they differ. */}
+                        {program.open && enrolled && (
+                            <div className="srkr-reg-closed-card srkr-reg-enrolled-card" role="status" aria-live="assertive">
+                                <div className="srkr-reg-enrolled-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">
+                                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                        <path d="M22 4 12 14.01l-3-3" />
+                                    </svg>
+                                </div>
+                                <h3>
+                                    You are already enrolled
+                                    {enrolled.intake ? <> in <span>{enrolled.intake}</span></> : null}
+                                </h3>
+                                <p className="srkr-reg-enrolled-sub">
+                                    {enrolled.message
+                                        || `Our records show you are already part of ${program.programName}. There is no need to register again.`}
+                                </p>
+                                <ul className="srkr-reg-enrolled-points">
+                                    <li>Your seat is confirmed — nothing further is needed from you.</li>
+                                    <li>Keep using the group and class schedule you were already given.</li>
+                                    <li>If you think this is a mistake, contact the ToriiMinds team.</li>
+                                </ul>
+                                <div className="srkr-reg-closed-actions">
+                                    <a
+                                        href={WHATSAPP_COMMUNITY_URL}
+                                        target="_blank" rel="noopener noreferrer"
+                                        className="srkr-btn-whatsapp-join"
+                                    >
+                                        <WhatsAppGlyph />
+                                        <span>Join Official WhatsApp Community</span>
+                                    </a>
+                                    <button type="button" className="srkr-btn-done" onClick={onClose}>Close</button>
+                                </div>
+                            </div>
+                        )}
+
+                        {program.open && !enrolled && gated && !identity && (
                             <ShortlistFinder programKey={program.key} onPick={handlePick} />
                         )}
 
-                        {program.open && gated && identity && (
+                        {program.open && !enrolled && gated && identity && (
                             <div className="srkr-reg-picked" role="status">
                                 <span className="srkr-reg-picked-avatar" aria-hidden="true">{initialsOf(formData.fullName || identity.student.fullName)}</span>
                                 <div className="srkr-reg-picked-main">
@@ -851,7 +919,7 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
                             </div>
                         )}
 
-                        {program.open && gated && !identity && (
+                        {program.open && !enrolled && gated && !identity && (
                             <div className="srkr-reg-locked" aria-live="polite">
                                 <svg {...ico} width="18" height="18" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
                                 <div>
@@ -880,7 +948,7 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
                         {/* Step 2 (roster-gated intakes): the three things only the student knows.
                             Everything else is taken from their SkillUp Coder registration on the
                             server, so there is no form to re-check or edit. */}
-                        {program.open && gated && identity && !blocked && (
+                        {program.open && !enrolled && gated && identity && !blocked && (
                         <form onSubmit={handleSubmit} className="srkr-reg-form srkr-reg-form--quick" noValidate>
                             <div className="srkr-reg-quick-head" role="status">
                                 <span className="srkr-reg-step-no" aria-hidden="true">2</span>
@@ -910,7 +978,7 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
                         )}
 
                         {/* Open-to-all intakes: the full form. */}
-                        {program.open && !gated && (
+                        {program.open && !enrolled && !gated && (
                         <form onSubmit={handleSubmit} className="srkr-reg-form" noValidate>
                             {/* Row 1: Full Name & Roll Number */}
                             <div className="srkr-reg-row-2">
@@ -1029,6 +1097,61 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
                                 {errors.hasLaptop && <span className="srkr-reg-error">{errors.hasLaptop}</span>}
                             </div>
 
+                            {/* Entrance-exam ranks — only for an intake that asks
+                                (`entranceRanks` in REGISTRATION_PROGRAMS; today the 1st-year
+                                Bamboo Coder intake). Both OPTIONAL: rank-based students fill
+                                theirs in, management-quota students leave them blank, and that
+                                blank is what the dashboard's Admission Basis chart reads. */}
+                            {program.entranceRanks && (
+                                <div className="srkr-reg-field">
+                                    <label>
+                                        Entrance Exam Ranks
+                                        <small className="srkr-reg-hint"> (Optional — leave blank if management quota)</small>
+                                    </label>
+                                    <div className="srkr-reg-row-2">
+                                        <div className="srkr-reg-field">
+                                            <div className="srkr-reg-input-wrap">
+                                                <span className="srkr-reg-input-icon">
+                                                    <svg {...ico}><circle cx="12" cy="8" r="6" /><path d="M8.21 13.89 7 22l5-3 5 3-1.21-8.11" /></svg>
+                                                </span>
+                                                <input
+                                                    type="text" id="eapcetRank" name="eapcetRank"
+                                                    placeholder="AP/TS EAPCET rank"
+                                                    value={formData.eapcetRank} onChange={handleChange}
+                                                    className={errors.eapcetRank ? 'has-error' : ''}
+                                                    maxLength={FIELD_LIMITS.eapcetRank}
+                                                    inputMode="numeric"
+                                                    autoComplete="off"
+                                                    aria-label="EAPCET rank (optional)"
+                                                    aria-invalid={errors.eapcetRank ? 'true' : 'false'}
+                                                />
+                                            </div>
+                                            {errors.eapcetRank && <span className="srkr-reg-error">{errors.eapcetRank}</span>}
+                                        </div>
+
+                                        <div className="srkr-reg-field">
+                                            <div className="srkr-reg-input-wrap">
+                                                <span className="srkr-reg-input-icon">
+                                                    <svg {...ico}><circle cx="12" cy="8" r="6" /><path d="M8.21 13.89 7 22l5-3 5 3-1.21-8.11" /></svg>
+                                                </span>
+                                                <input
+                                                    type="text" id="jeeRank" name="jeeRank"
+                                                    placeholder="JEE Mains highest rank"
+                                                    value={formData.jeeRank} onChange={handleChange}
+                                                    className={errors.jeeRank ? 'has-error' : ''}
+                                                    maxLength={FIELD_LIMITS.jeeRank}
+                                                    inputMode="numeric"
+                                                    autoComplete="off"
+                                                    aria-label="JEE Mains rank (optional)"
+                                                    aria-invalid={errors.jeeRank ? 'true' : 'false'}
+                                                />
+                                            </div>
+                                            {errors.jeeRank && <span className="srkr-reg-error">{errors.jeeRank}</span>}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
                             {/* Row 6: Program */}
                             <div className="srkr-reg-field">
                                 <label>
@@ -1053,6 +1176,10 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
                                                     selectValue('programKey', p.key);
                                                 }}
                                             >
+                                                {/* The corner tag stays one word: the card title only
+                                                    reserves 50px for it, so a longer label would run
+                                                    under the program name. A repeat intake is named on
+                                                    the full-width audience line below instead. */}
                                                 {isClosed
                                                     ? <span className="srkr-reg-year-closed-tag">Closed</span>
                                                     : <span className="srkr-reg-year-open-tag">Open</span>}
@@ -1062,6 +1189,9 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
                                                 </div>
                                                 <span className="srkr-reg-year-mapped" style={{ color: isClosed ? undefined : p.color }}>
                                                     {p.audience}
+                                                    {!isClosed && p.intakeLabel && (
+                                                        <span className="srkr-reg-year-intake"> · {p.intakeLabel}</span>
+                                                    )}
                                                 </span>
                                             </button>
                                         );
@@ -1183,8 +1313,11 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
                                 program.academics ? ['Active Backlogs', formData.activeBacklogs] : null,
                                 ['SkillUp Batch', formData.batch || identity?.batch],
                                 program.timeSlots ? ['Class Time Slot', slotLabel(formData.timeSlot) || formData.timeSlot] : null,
+                                program.entranceRanks && formData.eapcetRank ? ['EAPCET Rank', formData.eapcetRank] : null,
+                                program.entranceRanks && formData.jeeRank ? ['JEE Mains Rank', formData.jeeRank] : null,
                                 ['Passout Year', program.passoutYear],
-                                ['Assigned Program', program.programName]
+                                ['Assigned Program', program.programName],
+                                program.intakeLabel ? ['Intake', program.intakeLabel] : null
                             ]
                                 .filter((row) => row && row[1] !== undefined && row[1] !== null && row[1] !== '')
                                 .map(([label, value]) => (

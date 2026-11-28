@@ -151,20 +151,52 @@ export async function POST(request) {
     //    unique indexes are the real guarantee (this lookup can race), but it
     //    lets us name both fields at once.
     try {
-        const existing = await collection.findOne(
-            { programCode: validated.code, $or: [{ rollNumber: values.rollNumber }, { collegeEmail: values.collegeEmail }] },
-            { projection: { rollNumber: 1, collegeEmail: 1 } }
-        );
-        if (existing) {
+        // Look across EVERY intake of this program, not just the open one: the
+        // two questions have different answers. Registering twice for the same
+        // intake is a duplicate; already being SELECTED into an earlier intake
+        // means they are enrolled and a new seat is not theirs to take.
+        //
+        // Registering for an earlier intake and NOT being selected is neither —
+        // those students (for Bamboo, ~391 of the 492) are exactly who the next
+        // intake is for, so they fall through to the write.
+        const prior = await collection
+            .find(
+                { programCode: validated.code, $or: [{ rollNumber: values.rollNumber }, { collegeEmail: values.collegeEmail }] },
+                { projection: { rollNumber: 1, collegeEmail: 1, intakeLabel: 1, batch1Shortlisted: 1 } }
+            )
+            .toArray();
+
+        const sameIntake = prior.find((d) => (d.intakeLabel || null) === (validated.intakeLabel || null));
+        const enrolled = prior.find((d) => d.batch1Shortlisted);
+
+        if (sameIntake || enrolled) {
+            const hit = enrolled || sameIntake;
+            // The intake they are already in. Rows from the first intake predate
+            // `intakeLabel`, so an absent one means "Batch 1" for a program that
+            // now runs more than one.
+            const priorIntake = hit.intakeLabel || (validated.intakeLabel ? 'Batch 1' : '');
+            const message = enrolled
+                ? `You are already enrolled in ${validated.programName} ${priorIntake || 'the current batch'}. There is no need to register again.`
+                : priorIntake
+                    ? `You have already registered for ${validated.programName} ${priorIntake}.`
+                    : `You have already registered for ${validated.programName}.`;
+            const note = priorIntake
+                ? `${enrolled ? 'Already enrolled in' : 'Already registered for'} ${priorIntake}`
+                : 'This is already registered';
             const duplicateErrors = {};
-            if (existing.rollNumber === values.rollNumber) {
-                duplicateErrors.rollNumber = 'This roll number is already registered';
-            }
-            if (existing.collegeEmail === values.collegeEmail) {
-                duplicateErrors.collegeEmail = 'This email ID is already registered';
-            }
+            if (hit.rollNumber === values.rollNumber) duplicateErrors.rollNumber = note;
+            if (hit.collegeEmail === values.collegeEmail) duplicateErrors.collegeEmail = note;
             return NextResponse.json(
-                { success: false, message: `You have already registered for ${validated.programName}.`, errors: duplicateErrors },
+                {
+                    success: false,
+                    message,
+                    // The modal shows a dedicated panel for an enrolled student
+                    // rather than painting two fields red on a form they should
+                    // not be filling in at all.
+                    alreadyEnrolled: Boolean(enrolled),
+                    enrolledIntake: priorIntake || null,
+                    errors: duplicateErrors
+                },
                 { status: 409 }
             );
         }
@@ -179,15 +211,26 @@ export async function POST(request) {
     // 5. Build the record. Academic fields are stored as numbers (they feed the
     //    dashboard's CGPA bands and backlog split); the time slot keeps its label
     //    and key; the pre-fill block records where the details came from.
-    const { cgpa, activeBacklogs, timeSlot, timeSlotKey, ...studentValues } = values;
+    const { cgpa, activeBacklogs, timeSlot, timeSlotKey, eapcetRank, jeeRank, ...studentValues } = values;
     const document = {
         ...studentValues,
         ...(validated.academics ? { cgpa, activeBacklogs } : {}),
         ...(validated.timeSlots ? { timeSlot, timeSlotKey } : {}),
+        // Optional entrance ranks, stored only for an intake that asks. Both are
+        // written even when blank so the dashboard can tell "asked and left
+        // empty" (management quota) apart from "never asked" — byAdmission in
+        // the stats route keys off the field EXISTING, not off its value.
+        ...(validated.entranceRanks ? { eapcetRank, jeeRank } : {}),
         ...(identity ? { batch: identity.student.batch, prefill: { source: 'skillup-roster', rollKey: identity.rollKey, editedFields: [] } } : {}),
         programName: validated.programName,
         programCode: validated.code,
         programTrack: validated.badge,
+        // Which intake of this program the student joined, when the program has
+        // run more than one. Derived from the catalogue like programCode is —
+        // never taken from the request — because every intake of a program
+        // shares one programCode, so this is the only thing that separates the
+        // cohorts in the export. Absent for programs that ran a single intake.
+        ...(validated.intakeLabel ? { intakeLabel: validated.intakeLabel } : {}),
         yearLabel: validated.yearLabel,
         status: 'registered',
         source: 'srkr-landing-page',

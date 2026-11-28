@@ -40,6 +40,10 @@ const COLUMNS = [
     { header: 'Year / Batch', key: 'yearLabel', width: 22 },
     { header: 'Program', key: 'programName', width: 20 },
     { header: 'Program Code', key: 'programCode', width: 14 },
+    // Every intake of a program shares one Program Code, so this is what
+    // separates e.g. Bamboo Coder Batch 1 from Batch 2. Blank for programs
+    // that only ever ran one intake.
+    { header: 'Intake', key: 'intakeLabel', width: 12 },
     { header: 'Track', key: 'programTrack', width: 22 },
     { header: 'Status', key: 'status', width: 13 },
     { header: 'Registered At (IST)', key: 'registeredAt', width: 22 }
@@ -62,7 +66,12 @@ export async function GET(request) {
     const range = resolveRange(request.nextUrl.searchParams.get('range'));
     // ?program=<key> narrows the sheet to one intake; anything else is every program.
     const program = PROGRAM_BY_KEY[request.nextUrl.searchParams.get('program')] || null;
-    const match = { ...rangeMatch(range), ...(program ? { programCode: program.code } : {}) };
+    // ?intake=<label> scopes the workbook to one intake of a program that has run
+    // more than one. The first intake predates the field, so "Batch 1" means the
+    // label is absent — see the same mapping in the stats route.
+    const intake = (request.nextUrl.searchParams.get('intake') || '').trim();
+    const intakeMatch = !intake ? {} : intake === 'Batch 1' ? { intakeLabel: { $exists: false } } : { intakeLabel: intake };
+    const match = { ...rangeMatch(range), ...(program ? { programCode: program.code } : {}), ...intakeMatch };
     const now = new Date();
 
     let rows;
@@ -132,6 +141,7 @@ export async function GET(request) {
             yearLabel: doc.yearLabel || '',
             programName: doc.programName || '',
             programCode: doc.programCode || '',
+            intakeLabel: doc.intakeLabel || '',
             programTrack: doc.programTrack || '',
             status: doc.status || '',
             registeredAt: formatIST(doc.createdAt)
@@ -146,7 +156,10 @@ export async function GET(request) {
     sheet.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3, column: COLUMNS.length } };
 
     const buffer = await workbook.xlsx.writeBuffer();
-    const filename = `SRKR_Registrations_${program ? `${program.key}_` : ''}${range.key}_${formatIST(now).replace(/[ :]/g, '-')}.xlsx`;
+    // The intake goes in the name too: a Batch 2 workbook and an all-intakes one
+    // are otherwise indistinguishable once they are sitting in a downloads folder.
+    const intakeSlug = intake ? `${intake.replace(/\s+/g, '')}_` : '';
+    const filename = `SRKR_Registrations_${program ? `${program.key}_` : ''}${intakeSlug}${range.key}_${formatIST(now).replace(/[ :]/g, '-')}.xlsx`;
 
     return new NextResponse(buffer, {
         status: 200,

@@ -162,8 +162,11 @@ const eventsData = [
             { value: 'CEO', label: 'Led the session' },
         ],
         tags: ['Take-Off', 'SkillUp Coder', 'Roadmap', 'SPOCs'],
-        tile: [2, 1], rows: [2, 2, 1],
-        ...gallery('skillup-takeoff-ceo', 5),
+        // Cover is the lab mid-session, not the CEO's video tile — that grab is
+        // ~2:1 with a participant strip down one side and a 16:9 card crop of it
+        // read as broken. He leads the gallery instead, at his own ratio.
+        tile: [2, 1], rows: [2, 2, 2],
+        ...gallery('skillup-takeoff-ceo', 6),
     },
     {
         id: 'skillup-cohort-takeoff',

@@ -62,17 +62,24 @@ const CATALOGUE = REGISTRATION_PROGRAMS.map((p) => ({
     total: undefined
 }));
 
-const keyOf = (program, range) => `${program}|${range}`;
+const keyOf = (program, range, intake) => `${program}|${range}|${intake}`;
+// 'all' means every intake; otherwise the label as the API stores it.
+const ALL_INTAKES = 'all';
+// The first intake predates the `intakeLabel` field — must match the stats route.
+const FIRST_INTAKE = 'Batch 1';
 const num = (v) => Number(v || 0).toLocaleString('en-IN');
 
 function readUrl() {
-    if (typeof window === 'undefined') return { program: ALL, range: 'all', download: false };
+    if (typeof window === 'undefined') return { program: ALL, range: 'all', intake: ALL_INTAKES, download: false };
     const q = new URLSearchParams(window.location.search);
     const p = q.get('program');
     const r = q.get('range');
     return {
         program: PROGRAM_KEYS.has(p) ? p : ALL,
         range: RANGE_KEYS.has(r) ? r : 'all',
+        // Not validated against a fixed set: which intakes exist comes from the
+        // payload, so an unknown value simply yields an empty result set.
+        intake: q.get('intake') || ALL_INTAKES,
         download: q.get('download') === '1'
     };
 }
@@ -83,13 +90,14 @@ export default function RegistrationsAnalytics() {
     const [error, setError] = useState('');
     const [program, setProgram] = useState(ALL);
     const [range, setRange] = useState('all');
+    const [intake, setIntake] = useState(ALL_INTAKES);
     const [urlReady, setUrlReady] = useState(false);
     const [loading, setLoading] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [downloading, setDownloading] = useState(false);
     const [autoRefresh, setAutoRefresh] = useState(false);
-    const selectionRef = useRef({ program, range });
-    selectionRef.current = { program, range };
+    const selectionRef = useRef({ program, range, intake });
+    selectionRef.current = { program, range, intake };
     const requestRef = useRef(0);
     const abortRef = useRef(null);
     const cacheRef = useRef(new Map());
@@ -97,15 +105,16 @@ export default function RegistrationsAnalytics() {
 
     // One GET per (program, range). Whatever triggered it, the payload is cached.
     const fetchStats = useCallback(
-        async (p, r, signal) => {
-            const res = await fetch(`/api/admin/registrations/stats?range=${r}&program=${p}`, { cache: 'no-store', signal });
+        async (p, r, i, signal) => {
+            const q = i && i !== ALL_INTAKES ? `&intake=${encodeURIComponent(i)}` : '';
+            const res = await fetch(`/api/admin/registrations/stats?range=${r}&program=${p}${q}`, { cache: 'no-store', signal });
             if (res.status === 401) {
                 unauthorized();
                 return null;
             }
             const json = await res.json();
             if (!res.ok || !json.success) throw new Error(json.message || 'Failed to load analytics.');
-            cacheRef.current.set(keyOf(p, r), json);
+            cacheRef.current.set(keyOf(p, r, i), json);
             return json;
         },
         [unauthorized]
@@ -113,13 +122,13 @@ export default function RegistrationsAnalytics() {
 
     const loadStats = useCallback(
         async ({ silent = false } = {}) => {
-            const { program: p, range: r } = selectionRef.current;
+            const { program: p, range: r, intake: i } = selectionRef.current;
             abortRef.current?.abort();
             const controller = new AbortController();
             abortRef.current = controller;
             const request = ++requestRef.current;
 
-            const cached = cacheRef.current.get(keyOf(p, r));
+            const cached = cacheRef.current.get(keyOf(p, r, i));
             if (cached) {
                 // Paint what we already have; the request below brings it up to date.
                 setData(cached);
@@ -133,7 +142,7 @@ export default function RegistrationsAnalytics() {
             setError('');
 
             try {
-                const json = await fetchStats(p, r, controller.signal);
+                const json = await fetchStats(p, r, i, controller.signal);
                 if (!json || request !== requestRef.current) return;
                 setData(json);
             } catch (e) {
@@ -150,10 +159,11 @@ export default function RegistrationsAnalytics() {
     );
 
     const handleDownload = useCallback(async () => {
-        const { program: p, range: r } = selectionRef.current;
+        const { program: p, range: r, intake: i } = selectionRef.current;
         setDownloading(true);
         try {
-            const res = await fetch(`/api/admin/registrations/export?range=${r}&program=${p}`, { cache: 'no-store' });
+            const iq = i && i !== ALL_INTAKES ? `&intake=${encodeURIComponent(i)}` : '';
+            const res = await fetch(`/api/admin/registrations/export?range=${r}&program=${p}${iq}`, { cache: 'no-store' });
             if (res.status === 401) {
                 unauthorized();
                 return;
@@ -184,6 +194,7 @@ export default function RegistrationsAnalytics() {
         const initial = readUrl();
         setProgram(initial.program);
         setRange(initial.range);
+        setIntake(initial.intake);
         pendingDownload.current = initial.download;
         setUrlReady(true);
     }, []);
@@ -191,7 +202,7 @@ export default function RegistrationsAnalytics() {
     useEffect(() => {
         if (!urlReady) return;
         loadStats();
-    }, [urlReady, program, range, loadStats]);
+    }, [urlReady, program, range, intake, loadStats]);
 
     // Nothing in flight may outlive the page.
     useEffect(() => () => abortRef.current?.abort(), []);
@@ -203,9 +214,11 @@ export default function RegistrationsAnalytics() {
         else url.searchParams.set('program', program);
         if (range === 'all') url.searchParams.delete('range');
         else url.searchParams.set('range', range);
+        if (intake === ALL_INTAKES) url.searchParams.delete('intake');
+        else url.searchParams.set('intake', intake);
         url.searchParams.delete('download');
         window.history.replaceState(null, '', url);
-    }, [program, range, urlReady]);
+    }, [program, range, intake, urlReady]);
 
     useEffect(() => {
         if (data && pendingDownload.current) {
@@ -220,7 +233,8 @@ export default function RegistrationsAnalytics() {
     useEffect(() => {
         if (!data || typeof window === 'undefined') return undefined;
         const r = data.range;
-        const wanted = [ALL, ...CATALOGUE.map((p) => p.key)].filter((p) => !cacheRef.current.has(keyOf(p, r)));
+        const i = data.intake && data.intake !== 'all' ? data.intake : ALL_INTAKES;
+        const wanted = [ALL, ...CATALOGUE.map((p) => p.key)].filter((p) => !cacheRef.current.has(keyOf(p, r, i)));
         if (!wanted.length) return undefined;
 
         let cancelled = false;
@@ -228,9 +242,9 @@ export default function RegistrationsAnalytics() {
         const sweep = async () => {
             for (const p of wanted) {
                 if (cancelled || document.visibilityState === 'hidden') return;
-                if (cacheRef.current.has(keyOf(p, r))) continue;
+                if (cacheRef.current.has(keyOf(p, r, i))) continue;
                 try {
-                    await fetchStats(p, r, controller.signal);
+                    await fetchStats(p, r, i, controller.signal);
                 } catch {
                     return; // a struggling server is not worth hammering
                 }
@@ -274,6 +288,37 @@ export default function RegistrationsAnalytics() {
         ...programs.map((p) => ({ key: p.key, label: p.name, count: p.total, title: `${p.yearLabel} · ${p.open ? 'open' : 'closed'}` }))
     ];
     const rangeOptions = RANGES.map((r) => ({ key: r.key, label: r.label, title: RANGE_LABELS[r.key] }));
+
+    // Intake filter, shown only for a program that has run more than one intake.
+    //
+    // The tab list comes from the CATALOGUE, not from the data: a newly opened
+    // intake has no rows yet, and "Batch 2 · 0" is exactly what an admin wants
+    // to see on the day registrations open. Counts come from data.intakes,
+    // which is deliberately NOT scoped by the intake filter, so selecting a tab
+    // does not blank out the others.
+    const selectedProgramName = programs.find((x) => x.key === program)?.name;
+    const intakeNames = [
+        ...new Set(
+            REGISTRATION_PROGRAMS
+                .filter((p) => p.intakeLabel && (program === ALL || p.key === program))
+                .flatMap((p) => [FIRST_INTAKE, p.intakeLabel])
+        )
+    ];
+    const intakeCounts = (data?.intakes || []).filter(
+        (r) => program === ALL || r.program === selectedProgramName
+    );
+    const showIntakeFilter = intakeNames.length > 1;
+    const intakeOptions = [
+        { key: ALL_INTAKES, label: 'All Registrations' },
+        ...intakeNames.map((name) => ({
+            key: name,
+            // "Batch 1 Registrations", not "Batch 1": these tabs count everyone who
+            // REGISTERED in that intake (492 for Batch 1), which is a different
+            // number from the 101 who were then shortlisted into the programme.
+            label: `${name} Registrations`,
+            count: data ? intakeCounts.filter((r) => r.intake === name).reduce((n, r) => n + r.value, 0) : undefined
+        }))
+    ];
 
     return (
         <>
@@ -330,12 +375,15 @@ export default function RegistrationsAnalytics() {
 
             {/* Program · range. Sticky, so the selection stays in reach; the progress
                 line along its bottom edge runs while a payload is on its way. */}
-            <div className={`cp-scope ad-scope${loading || refreshing ? ' is-loading' : ''}`} role="group" aria-label="Program and range">
+            <div className={`cp-scope ad-scope${loading || refreshing ? ' is-loading' : ''}`} role="group" aria-label="Program, intake and range">
                 <span className="cp-scope__label">
                     <IconPeople aria-hidden="true" /> Program
                 </span>
                 <Segmented id="ad-program" tone="brand" label="Program" value={program} onChange={setProgram} options={programOptions} />
                 <div className="cp-scope__tools">
+                    {showIntakeFilter && (
+                        <Segmented id="ad-intake" size="sm" label="Registrations" value={intake} onChange={setIntake} options={intakeOptions} />
+                    )}
                     <Segmented id="ad-range" size="sm" label="Range" value={range} onChange={setRange} options={rangeOptions} />
                 </div>
                 <span className="cp-scope__note" aria-live="polite">
@@ -360,7 +408,7 @@ export default function RegistrationsAnalytics() {
                 // Keyed by selection: a new program or range mounts a fresh report (charts
                 // animate in from zero) instead of morphing one dataset into another; a
                 // refresh of the same selection updates in place.
-                <div key={keyOf(shown, data.range)} className={`ad-report${stale ? ' is-stale' : ''}`} aria-busy={stale}>
+                <div key={keyOf(shown, data.range, data.intake)} className={`ad-report${stale ? ' is-stale' : ''}`} aria-busy={stale}>
                     {current && <ProgramCard program={current} data={data} grandTotal={grandTotal} />}
 
                     <KpiTiles

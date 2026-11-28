@@ -20,6 +20,16 @@ const RECENT_LIMIT = 100;
 // SkillUp batch) and academics (CGPA, backlogs) the dashboard tracks.
 const MOON = PROGRAM_BY_KEY.mooncoder;
 
+// Programs that have run more than one intake. Only their rows carry
+// `intakeLabel`, and only they get an intake breakdown / filter.
+const INTAKE_CODES = REGISTRATION_PROGRAMS.filter((p) => p.intakeLabel).map((p) => p.code);
+// The first intake predates the field, so "no label" means the first batch.
+const FIRST_INTAKE = 'Batch 1';
+const intakeExpr = { $ifNull: ['$intakeLabel', FIRST_INTAKE] };
+/** ?intake=Batch%202 → the match clause that scopes every figure to it. */
+const intakeMatch = (intake) =>
+    !intake ? {} : intake === FIRST_INTAKE ? { intakeLabel: { $exists: false } } : { intakeLabel: intake };
+
 // CGPA bands: [0,6) [6,7) [7,8) [8,9) [9,10]. The last boundary is nudged past 10
 // so a perfect 10.00 lands in the top band instead of the overflow bucket.
 const CGPA_BOUNDARIES = [0, 6, 7, 8, 9, 10.01];
@@ -37,8 +47,20 @@ export async function GET(request) {
     // Passout years to hide from the dashboard (charts + KPIs). Empty = show all.
     // (3rd years / 2028 are registering again, so nothing is hidden currently.)
     const HIDDEN_PASSOUT_YEARS = [];
-    const excludeHidden = { passoutYear: { $nin: HIDDEN_PASSOUT_YEARS }, ...(program ? { programCode: program.code } : {}) };
+    // ?intake=<label> narrows further, for a program that has run more than one.
+    const intake = (request.nextUrl.searchParams.get('intake') || '').trim();
+    const excludeHidden = {
+        passoutYear: { $nin: HIDDEN_PASSOUT_YEARS },
+        ...(program ? { programCode: program.code } : {}),
+        ...intakeMatch(intake)
+    };
     const match = { ...rangeMatch(range), ...excludeHidden };
+    // Same scope minus the intake clause — what the intake tab counts are built on.
+    const matchNoIntake = {
+        ...rangeMatch(range),
+        passoutYear: { $nin: HIDDEN_PASSOUT_YEARS },
+        ...(program ? { programCode: program.code } : {})
+    };
     const now = new Date();
 
     let collection;
@@ -189,7 +211,7 @@ export async function GET(request) {
         // Coder eligible count comes from the roster, which is the eligibility list.
         const todayStart = startOfISTDay(now);
         const weekStart = new Date(todayStart.getTime() - 6 * 24 * 60 * 60 * 1000);
-        const [[facet], allTotal, todayCount, weekCount, moonTotal, roster, perProgram] = await Promise.all([
+        const [[facet], allTotal, todayCount, weekCount, moonTotal, roster, perProgram, byIntake] = await Promise.all([
             facetQuery,
             collection.countDocuments({ ...excludeHidden }),
             collection.countDocuments({ createdAt: { $gte: todayStart }, ...excludeHidden }),
@@ -200,7 +222,17 @@ export async function GET(request) {
                 return [];
             }),
             // All-time count per program, unfiltered — the program selector's badges.
-            collection.aggregate([{ $group: { _id: '$programCode', n: { $sum: 1 } } }]).toArray()
+            collection.aggregate([{ $group: { _id: '$programCode', n: { $sum: 1 } } }]).toArray(),
+            // Batch 1 vs Batch 2 for programs that have run more than one intake.
+            // Deliberately NOT scoped by the intake filter — these counts label the
+            // intake tabs, so they must keep their totals once a tab is selected.
+            collection
+                .aggregate([
+                    { $match: { ...matchNoIntake, programCode: { $in: INTAKE_CODES } } },
+                    { $group: { _id: { program: '$programName', intake: intakeExpr }, n: { $sum: 1 } } },
+                    { $sort: { '_id.intake': 1 } }
+                ])
+                .toArray()
         ]);
         const perProgramCount = new Map(perProgram.map((r) => [r._id, r.n]));
         const programs = REGISTRATION_PROGRAMS.map((p) => ({
@@ -308,6 +340,12 @@ export async function GET(request) {
             success: true,
             range: range.key,
             program: program ? program.key : 'all',
+            intake: intake || 'all',
+            // Which intakes exist at all, so the UI can show the filter only for a
+            // program that has run more than one.
+            intakes: byIntake
+                .filter((r) => r._id?.intake)
+                .map((r) => ({ program: r._id.program, intake: r._id.intake, value: r.n })),
             programs,
             grandTotal: perProgram.reduce((n, r) => n + r.n, 0),
             generatedAt: now.toISOString(),
@@ -317,6 +355,9 @@ export async function GET(request) {
             byResidence: clean(facet.byResidence).map((r) => ({ name: r._id, value: r.n })),
             byLaptop: clean(facet.byLaptop).map((r) => ({ name: r._id, value: r.n })),
             byAdmission: clean(facet.byAdmission).map((r) => ({ name: r._id, value: r.n })),
+            byIntake: byIntake
+                .filter((r) => r._id?.intake)
+                .map((r) => ({ name: r._id.intake, value: r.n })),
             byCgpaBand,
             byBacklogs,
             academics,

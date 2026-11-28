@@ -148,10 +148,12 @@ const Programs = ({ onOpenRegister }) => {
                                                     type="button"
                                                     className="srkr-program-open-badge"
                                                     onClick={() => handleRegister(program)}
-                                                    aria-label={`Registrations are open now for ${program.name} — register`}
+                                                    aria-label={`${program.registrationsOpenLabel || 'Registrations are open now'} for ${program.name} — register`}
                                                 >
                                                     <span className="srkr-program-open-dot" aria-hidden="true" />
-                                                    <span className="srkr-program-open-text">Registrations are open now</span>
+                                                    {/* A program on a repeat intake names it ("Batch 2 registrations
+                                                        are open now"); the default covers a first intake. */}
+                                                    <span className="srkr-program-open-text">{program.registrationsOpenLabel || 'Registrations are open now'}</span>
                                                     <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                                         <path d="M5 12h14M13 6l6 6-6 6" />
                                                     </svg>

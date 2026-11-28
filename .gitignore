@@ -50,3 +50,7 @@ CLAUDE.md
 # The web-ready 16:9 webp derivatives under public/assets/images/srkr/events/
 # are what ships; these originals stay local. See UNUSED-PHOTOS.md inside.
 /event_photos_source/
+
+# Shortlisted-student name lists (student data — see CLAUDE.md 8.10).
+# The build script reads this; the generated .xlsx is already covered by *.xlsx.
+first_year_analytics/bamboo/shortlist_101.txt

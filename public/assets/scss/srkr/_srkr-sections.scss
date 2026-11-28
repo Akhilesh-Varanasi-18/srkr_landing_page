@@ -1012,13 +1012,25 @@
   .srkr-program-year-pill {
     margin-left: auto; // stays right even when there is no badge beside it
     min-width: 0;
-    text-align: right;
-    padding: 4px 11px;
+    // A long label ("Exclusive For 2029 Passouts") sits on one line wherever it
+    // fits and wraps only when the card is genuinely too narrow. It is centred
+    // rather than right-aligned: ragged text inside a pill reads as a mistake.
+    // (`text-wrap: balance` was worse here — it split the label across two even
+    // lines even when one line would have fitted.) The width cap keeps it clear
+    // of the closed badge, which cannot shrink.
+    text-align: center;
+    // 58% rather than 52%: at a 3-up desktop card the longest label needs about
+    // 200px and was being shrunk ~5px under that, which cost it a whole extra
+    // line. The closed badge is still safe — it does not shrink, so the pill can
+    // only ever use what is actually left over.
+    max-width: 58%;
+    line-height: 1.25;
+    padding: 5px 10px;
     border-radius: 999px;
-    font-size: 10.5px;
+    font-size: 10px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.3px;
+    letter-spacing: 0.2px;
     background: rgba(255, 255, 255, 0.95);
     color: var(--srkr-heading);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
@@ -1027,10 +1039,12 @@
     border: 1px solid rgba(255, 255, 255, 0.7);
 
     @media (max-width: 767px) {
-      font-size: 10px;
-      padding: 3px 9px;
+      font-size: 9.5px;
+      padding: 4px 9px;
+      max-width: 56%;
     }
   }
+
 
   // "Registrations Closed" badge — top-left of the banner, so a browser knows the
   // batch is closed before opening the form. Distinct from the year pill (top-right).
@@ -7294,5 +7308,147 @@
 @media (max-width: 420px) {
   .srkr-journey-card { flex-direction: column; }
   .srkr-journey-figure { width: 84px; height: 84px; }
+}
+
+
+// ── Repeat-intake labelling ("Batch 2") ──────────────────────────────────────
+// A program that has run more than one intake carries `intakeLabel` in
+// REGISTRATION_PROGRAMS (lib/registration-schema.js). These surface it without
+// touching the layout of programs that ran a single intake.
+//
+// Selectors are qualified so they outrank the nested base rules earlier in this
+// file — a flat selector appended here would silently lose to them.
+
+// Under the form title: "Batch 2".
+.srkr-reg-modal-header .srkr-reg-intake-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--srkr-bg-coral-tint);
+  border: 1px solid rgba(226, 84, 76, 0.28); // --srkr-primary
+  color: var(--srkr-primary);
+  font-family: var(--srkr-font-primary);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.4;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--srkr-primary);
+  }
+
+  @media (max-width: 575px) { font-size: 10.5px; padding: 2px 9px; }
+}
+
+// In the program picker, appended to the audience line — which is full width,
+// unlike the corner Open/Closed tag the card only reserves 50px for.
+.srkr-reg-year-card .srkr-reg-year-intake {
+  font-weight: 800;
+}
+
+// ── "You are already enrolled" panel (registration-modal.jsx) ────────────────
+// Shown in place of the whole form when a student who was SELECTED into an
+// earlier intake tries to register again. Deliberately reassuring rather than
+// an error: their seat is fine, there is simply nothing to do here. Mirrors the
+// closed-intake card's structure so the modal keeps one visual language.
+
+.srkr-reg-modal-container .srkr-reg-enrolled-card {
+  margin: 4px 0 2px;
+  padding: 26px 22px 22px;
+  border-radius: var(--srkr-radius-big);
+  background: var(--srkr-bg-warm-offwhite);
+  border: 1px solid var(--srkr-border-warm);
+  text-align: center;
+
+  h3 {
+    margin: 14px 0 8px;
+    font-family: var(--srkr-font-primary);
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1.25;
+    color: var(--srkr-heading);
+
+    span { color: var(--srkr-primary); }
+  }
+
+  @media (max-width: 575px) {
+    padding: 20px 14px 18px;
+    h3 { font-size: 17.5px; }
+  }
+}
+
+.srkr-reg-modal-container .srkr-reg-enrolled-icon {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--srkr-gradient-primary);
+  color: var(--srkr-white);
+  box-shadow: 0 12px 30px rgba(226, 84, 76, 0.26); // --srkr-primary
+
+  svg { width: 28px; height: 28px; }
+
+  @media (max-width: 575px) {
+    width: 48px;
+    height: 48px;
+    svg { width: 23px; height: 23px; }
+  }
+}
+
+.srkr-reg-modal-container .srkr-reg-enrolled-sub {
+  margin: 0 auto 16px;
+  max-width: 460px;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--srkr-body);
+
+  @media (max-width: 575px) { font-size: 13.5px; }
+}
+
+.srkr-reg-modal-container .srkr-reg-enrolled-points {
+  list-style: none;
+  margin: 0 auto 20px;
+  padding: 14px 16px;
+  max-width: 480px;
+  display: grid;
+  gap: 9px;
+  border-radius: var(--srkr-radius);
+  background: var(--srkr-white);
+  border: 1px solid var(--srkr-border);
+  text-align: left;
+
+  li {
+    position: relative;
+    padding-left: 22px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--srkr-body-alt);
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 4px;
+      top: 7px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--srkr-primary);
+    }
+  }
+
+  @media (max-width: 575px) {
+    padding: 12px 12px;
+    li { font-size: 12.5px; padding-left: 19px; }
+  }
 }
 
