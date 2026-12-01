@@ -341,15 +341,35 @@ function EventsCarousel({ active, setActive, phase, arriving, intro, onOpen, act
                                 transition={{ duration: opening ? 0.3 : 0.6, ease: FADE, delay: arriving && isActive ? FLIGHT_MS / 1000 - 0.3 : 0 }}
                             >
                                 <div className="srkr-event-card-top">
+                                    {/* Month and year only. The exact day is noise on a
+                                        retrospective — nobody is turning up to it — and
+                                        several of these ran across more than one day, so a
+                                        single date was misleading as well as cramped.
+                                        `date.day` is still returned by dateParts() for the
+                                        detail view. */}
                                     <span className="srkr-event-date-chip">
-                                        <strong>{date.day}</strong>
-                                        <span>{date.monthShort} {date.year}</span>
+                                        <strong>{date.monthShort}</strong>
+                                        <span>{date.year}</span>
                                     </span>
                                     <span className="srkr-event-category-pill">{event.category}</span>
                                 </div>
                                 <div className="srkr-event-card-body">
                                     <h3>{event.title}</h3>
                                     <p>{event.shortDescription}</p>
+                                    {/* Explore Event — PARKED, not deleted.
+                                        For now the section is a browse-only gallery: cover
+                                        image, title and description, nothing to open. This
+                                        button is the ONLY way into the detail view, so with
+                                        it commented out EventDetail and the Lightbox are
+                                        unreachable — they are left intact and ready.
+                                        To restore: uncomment the block below. Nothing else
+                                        needs changing; `onOpen` is still wired through from
+                                        the section (it passes openEvent), and the CSS for
+                                        .srkr-event-explore-btn is still in
+                                        _srkr-events.scss. Also drop the `&:last-child`
+                                        margin reset on .srkr-event-card-body p, which only
+                                        exists because the paragraph is currently last. */}
+                                    {/*
                                     <button
                                         type="button"
                                         className="srkr-event-explore-btn"
@@ -359,6 +379,7 @@ function EventsCarousel({ active, setActive, phase, arriving, intro, onOpen, act
                                         Explore Event
                                         <span aria-hidden="true">{Icon.arrowRight}</span>
                                     </button>
+                                    */}
                                 </div>
                             </motion.div>
                         </motion.article>
