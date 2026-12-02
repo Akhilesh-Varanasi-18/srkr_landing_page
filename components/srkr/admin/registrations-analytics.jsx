@@ -69,6 +69,44 @@ const ALL_INTAKES = 'all';
 const FIRST_INTAKE = 'Batch 1';
 const num = (v) => Number(v || 0).toLocaleString('en-IN');
 
+// Intake tabs parked from the picker, by program key.
+//
+// Bamboo Coder Batch 1 is finished and its cohort is already in the LMS, so the
+// panel's job now is "how is Batch 2 going?" — not making an admin dismiss 492
+// historical rows first. This is PRESENTATION ONLY: the records are untouched,
+// the stats route still aggregates them, the program badge still counts them in
+// the program's lifetime total, and the All-programs view is unchanged. To bring
+// the tab back with its real count, delete the entry below — nothing else.
+const HIDDEN_INTAKES = { bamboo: [FIRST_INTAKE] };
+
+/** Every intake a program has run, oldest first ('all' = across all programs). */
+const intakesOf = (key) => [
+    ...new Set(
+        REGISTRATION_PROGRAMS
+            .filter((p) => p.intakeLabel && (key === ALL || p.key === key))
+            .flatMap((p) => [FIRST_INTAKE, p.intakeLabel])
+    )
+];
+
+/** …minus the parked ones. */
+const visibleIntakesOf = (key) => {
+    const hidden = new Set(key === ALL ? Object.values(HIDDEN_INTAKES).flat() : HIDDEN_INTAKES[key] || []);
+    return intakesOf(key).filter((name) => !hidden.has(name));
+};
+
+/**
+ * The intake a view is locked to, if any. Once a program's picker has collapsed
+ * to a single intake, that intake is no longer a filter — it IS the view, so
+ * opening Bamboo Coder lands straight on Batch 2 rather than on a total that
+ * quietly folds the parked batch back in. Never for All programs: filtering the
+ * whole panel to one label would drop every program that ran a single intake.
+ */
+const pinnedIntakeOf = (key) => {
+    if (key === ALL) return null;
+    const visible = visibleIntakesOf(key);
+    return intakesOf(key).length > 1 && visible.length === 1 ? visible[0] : null;
+};
+
 function readUrl() {
     if (typeof window === 'undefined') return { program: ALL, range: 'all', intake: ALL_INTAKES, download: false };
     const q = new URLSearchParams(window.location.search);
@@ -96,8 +134,20 @@ export default function RegistrationsAnalytics() {
     const [refreshing, setRefreshing] = useState(false);
     const [downloading, setDownloading] = useState(false);
     const [autoRefresh, setAutoRefresh] = useState(false);
-    const selectionRef = useRef({ program, range, intake });
-    selectionRef.current = { program, range, intake };
+
+    // What the panel actually asks for. Derived rather than corrected through
+    // setIntake() so a pinned program fetches once instead of fetching the wrong
+    // scope and then re-fetching. The pin wins; otherwise a pick that no longer
+    // applies here — a bookmarked ?intake= from another program, or a label that
+    // has since been parked — falls back to every intake.
+    const visibleIntakes = visibleIntakesOf(program);
+    const pinnedIntake = pinnedIntakeOf(program);
+    const showIntakeFilter = !pinnedIntake && visibleIntakes.length > 1;
+    const effectiveIntake = pinnedIntake
+        || (showIntakeFilter && visibleIntakes.includes(intake) ? intake : ALL_INTAKES);
+
+    const selectionRef = useRef({ program, range, intake: effectiveIntake });
+    selectionRef.current = { program, range, intake: effectiveIntake };
     const requestRef = useRef(0);
     const abortRef = useRef(null);
     const cacheRef = useRef(new Map());
@@ -202,7 +252,7 @@ export default function RegistrationsAnalytics() {
     useEffect(() => {
         if (!urlReady) return;
         loadStats();
-    }, [urlReady, program, range, intake, loadStats]);
+    }, [urlReady, program, range, effectiveIntake, loadStats]);
 
     // Nothing in flight may outlive the page.
     useEffect(() => () => abortRef.current?.abort(), []);
@@ -214,11 +264,11 @@ export default function RegistrationsAnalytics() {
         else url.searchParams.set('program', program);
         if (range === 'all') url.searchParams.delete('range');
         else url.searchParams.set('range', range);
-        if (intake === ALL_INTAKES) url.searchParams.delete('intake');
-        else url.searchParams.set('intake', intake);
+        if (effectiveIntake === ALL_INTAKES) url.searchParams.delete('intake');
+        else url.searchParams.set('intake', effectiveIntake);
         url.searchParams.delete('download');
         window.history.replaceState(null, '', url);
-    }, [program, range, intake, urlReady]);
+    }, [program, range, effectiveIntake, urlReady]);
 
     useEffect(() => {
         if (data && pendingDownload.current) {
@@ -234,7 +284,14 @@ export default function RegistrationsAnalytics() {
         if (!data || typeof window === 'undefined') return undefined;
         const r = data.range;
         const i = data.intake && data.intake !== 'all' ? data.intake : ALL_INTAKES;
-        const wanted = [ALL, ...CATALOGUE.map((p) => p.key)].filter((p) => !cacheRef.current.has(keyOf(p, r, i)));
+        // Prefetch each program at the intake IT will actually open on, not at
+        // the current one: a pinned program always lands on its pinned intake,
+        // and a program that has only ever run one intake ignores the filter.
+        // Warming the wrong key would miss the cache on the very click it is for.
+        const intakeFor = (p) => pinnedIntakeOf(p) || (visibleIntakesOf(p).includes(i) ? i : ALL_INTAKES);
+        const wanted = [ALL, ...CATALOGUE.map((p) => p.key)].filter(
+            (p) => !cacheRef.current.has(keyOf(p, r, intakeFor(p)))
+        );
         if (!wanted.length) return undefined;
 
         let cancelled = false;
@@ -242,9 +299,9 @@ export default function RegistrationsAnalytics() {
         const sweep = async () => {
             for (const p of wanted) {
                 if (cancelled || document.visibilityState === 'hidden') return;
-                if (cacheRef.current.has(keyOf(p, r, i))) continue;
+                if (cacheRef.current.has(keyOf(p, r, intakeFor(p)))) continue;
                 try {
-                    await fetchStats(p, r, i, controller.signal);
+                    await fetchStats(p, r, intakeFor(p), controller.signal);
                 } catch {
                     return; // a struggling server is not worth hammering
                 }
@@ -289,7 +346,8 @@ export default function RegistrationsAnalytics() {
     ];
     const rangeOptions = RANGES.map((r) => ({ key: r.key, label: r.label, title: RANGE_LABELS[r.key] }));
 
-    // Intake filter, shown only for a program that has run more than one intake.
+    // Intake filter, shown only where more than one intake is on offer —
+    // see visibleIntakesOf()/pinnedIntakeOf() above for what is on offer and why.
     //
     // The tab list comes from the CATALOGUE, not from the data: a newly opened
     // intake has no rows yet, and "Batch 2 · 0" is exactly what an admin wants
@@ -297,20 +355,12 @@ export default function RegistrationsAnalytics() {
     // which is deliberately NOT scoped by the intake filter, so selecting a tab
     // does not blank out the others.
     const selectedProgramName = programs.find((x) => x.key === program)?.name;
-    const intakeNames = [
-        ...new Set(
-            REGISTRATION_PROGRAMS
-                .filter((p) => p.intakeLabel && (program === ALL || p.key === program))
-                .flatMap((p) => [FIRST_INTAKE, p.intakeLabel])
-        )
-    ];
     const intakeCounts = (data?.intakes || []).filter(
         (r) => program === ALL || r.program === selectedProgramName
     );
-    const showIntakeFilter = intakeNames.length > 1;
     const intakeOptions = [
         { key: ALL_INTAKES, label: 'All Registrations' },
-        ...intakeNames.map((name) => ({
+        ...visibleIntakes.map((name) => ({
             key: name,
             // "Batch 1 Registrations", not "Batch 1": these tabs count everyone who
             // REGISTERED in that intake (492 for Batch 1), which is a different
@@ -382,7 +432,7 @@ export default function RegistrationsAnalytics() {
                 <Segmented id="ad-program" tone="brand" label="Program" value={program} onChange={setProgram} options={programOptions} />
                 <div className="cp-scope__tools">
                     {showIntakeFilter && (
-                        <Segmented id="ad-intake" size="sm" label="Registrations" value={intake} onChange={setIntake} options={intakeOptions} />
+                        <Segmented id="ad-intake" size="sm" label="Registrations" value={effectiveIntake} onChange={setIntake} options={intakeOptions} />
                     )}
                     <Segmented id="ad-range" size="sm" label="Range" value={range} onChange={setRange} options={rangeOptions} />
                 </div>
@@ -470,12 +520,24 @@ export default function RegistrationsAnalytics() {
 
 /** The selected program at a glance: what it is, whether it is open, and its share. */
 function ProgramCard({ program, data, grandTotal }) {
-    const share = grandTotal ? Math.round((program.total / grandTotal) * 100) : 0;
+    // When the view is scoped to one intake, the program's lifetime total across
+    // every intake is the wrong headline — it would sit above a KPI tile reading
+    // a different "total" and, for a pinned program, silently fold the parked
+    // batch back in. kpis.allTotal is the same figure already scoped to program
+    // AND intake (and, unlike kpis.total, not to the date range).
+    const scoped = data.intake && data.intake !== ALL_INTAKES;
+    const total = scoped ? data.kpis.allTotal : program.total;
+    const share = grandTotal ? Math.round((total / grandTotal) * 100) : 0;
     return (
         <section className="ad-progcard" aria-label={`${program.name} summary`}>
             <div className="ad-progcard__main">
+                {/* The intake is named here, not only on the picker, because a
+                    pinned program (Bamboo Coder → Batch 2) has no picker on
+                    screen — without this nothing would say which cohort the
+                    charts below are counting. */}
                 <p className="ad-progcard__eyebrow">
                     {program.code} · {program.yearLabel}
+                    {data.intake && data.intake !== ALL_INTAKES ? ` · ${data.intake}` : ''}
                 </p>
                 <h2 className="ad-progcard__title">{program.name}</h2>
                 <p className="ad-progcard__badge">{program.badge}</p>
@@ -483,7 +545,7 @@ function ProgramCard({ program, data, grandTotal }) {
             <dl className="ad-progcard__facts">
                 <div>
                     <dt>Registrations</dt>
-                    <dd>{num(program.total)}</dd>
+                    <dd>{num(total)}</dd>
                 </div>
                 <div>
                     <dt>Share of all</dt>
