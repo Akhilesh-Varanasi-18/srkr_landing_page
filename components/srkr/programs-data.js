@@ -163,14 +163,15 @@ export const programsData = [
         badge: 'Foundation Track',
         themeColor: 'var(--srkr-primary)',
         accentBg: 'var(--srkr-bg-coral-tint)',
-        // Batch 2 of the 1st-year (2030) intake is open from 2026-11-28 — the card
-        // carries the green badge-button and a Register CTA in the footer. Flip
-        // back to `registrationsClosed: true` to close it, together with the
-        // matching `open` flag in lib/registration-schema.js, which is what the
-        // form and the API actually enforce. `registrationKey` is the
-        // REGISTRATION_PROGRAMS key the form opens on.
-        registrationsOpen: true,
-        registrationsOpenLabel: 'Batch 2 registrations are open now',
+        // Batch 2 of the 1st-year (2030) intake ran 2026-11-28 → 2026-12-03 and is
+        // now closed — the card carries the red badge and loses its Register CTA.
+        // Flip back to `registrationsOpen: true` to reopen (restoring the label
+        // line below, renamed to the new intake), together with the matching
+        // `open` flag in lib/registration-schema.js, which is what the form and
+        // the API actually enforce. `registrationKey` is the REGISTRATION_PROGRAMS
+        // key the form opens on.
+        registrationsClosed: true,
+        // registrationsOpenLabel: 'Batch 2 registrations are open now',
         registrationKey: 'bamboo',
         courses: [
             {
