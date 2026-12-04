@@ -52,5 +52,7 @@ CLAUDE.md
 /event_photos_source/
 
 # Shortlisted-student name lists (student data — see CLAUDE.md 8.10).
-# The build script reads this; the generated .xlsx is already covered by *.xlsx.
+# The build scripts read these; the generated .xlsx files are already covered
+# by *.xlsx, and the college's source PDFs by *.pdf.
 first_year_analytics/bamboo/shortlist_101.txt
+first_year_analytics/bamboo/login_extension_74.txt
