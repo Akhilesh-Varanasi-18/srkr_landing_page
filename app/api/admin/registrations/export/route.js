@@ -29,6 +29,9 @@ const COLUMNS = [
     { header: 'Active Backlogs', key: 'activeBacklogs', width: 15 },
     { header: 'SkillUp Batch', key: 'batch', width: 14 },
     { header: 'Time Slot', key: 'timeSlot', width: 20 },
+    // Drive Ready: the one technology the student chose to train on. Blank for
+    // every other program, which never offers the choice.
+    { header: 'Preferred Technology', key: 'technology', width: 32 },
     // Pre-fill audit: which roster entry the form was filled from and what the
     // student changed before confirming.
     { header: 'Prefilled From', key: 'prefilledFrom', width: 16 },
@@ -133,6 +136,7 @@ export async function GET(request) {
             activeBacklogs: typeof doc.activeBacklogs === 'number' ? doc.activeBacklogs : '',
             batch: doc.batch || '',
             timeSlot: doc.timeSlot || '',
+            technology: doc.technology || '',
             prefilledFrom: doc.prefill?.rollKey ? `SkillUp (${doc.prefill.rollKey})` : '',
             editedFields: Array.isArray(doc.prefill?.editedFields) ? doc.prefill.editedFields.join(', ') : '',
             eapcetRank: doc.eapcetRank || '',

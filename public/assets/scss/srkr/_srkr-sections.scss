@@ -949,7 +949,10 @@
     .srkr-program-year-pill { color: var(--srkr-secondary); border-color: rgba(254, 114, 76, 0.2); }
   }
 
-  &.aiready {
+  // Drive Ready reuses AI Ready's tertiary tint — it sits in the same carousel
+  // slot, so the colour rhythm across the five cards stays unchanged.
+  &.aiready,
+  &.driveready {
     .srkr-program-tagline { color: var(--srkr-tertiary); }
     .srkr-program-year-pill { color: var(--srkr-tertiary); border-color: rgba(43, 76, 89, 0.2); }
   }
@@ -5170,6 +5173,56 @@
 
 .srkr-reg-slots.has-error .srkr-reg-slot {
   border-color: rgba(239, 68, 68, 0.55);
+}
+
+// Drive Ready technology picker. Reuses .srkr-reg-slot's card chrome; only the
+// text block differs — a technology name is a sentence, not a clock time, so the
+// title has to wrap where a slot label never does.
+.srkr-reg-tech-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+
+  // Five cards in a 2-up grid leave the last one stranded in the left column.
+  // Spanning it keeps the block square at every count.
+  > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 767px) {
+    grid-template-columns: 1fr;
+    > :last-child:nth-child(odd) { grid-column: auto; }
+  }
+}
+
+.srkr-reg-tech {
+  align-items: flex-start;
+
+  .srkr-reg-slot-ic { margin-top: 1px; }
+
+  .srkr-reg-slot-body {
+    gap: 3px;
+
+    // Overrides .srkr-reg-slot-body strong, which is nowrap + tabular-nums for
+    // the time slots. A technology name must wrap and read as prose.
+    strong {
+      font-size: 14px;
+      line-height: 1.3;
+      white-space: normal;
+      font-variant-numeric: normal;
+    }
+
+    // The descriptor sits BELOW the title here, so it is sentence case rather
+    // than the uppercase "SLOT 1" eyebrow the time-slot card uses above it.
+    small {
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      line-height: 1.35;
+      color: var(--srkr-muted);
+    }
+  }
 }
 
 // Program Preview Box

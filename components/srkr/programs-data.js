@@ -664,6 +664,29 @@ export const programsData = [
             }
         ]
     },
+    // =====================================================================
+    // AI READY PROGRAM — PARKED 2026-12-28. DO NOT DELETE.
+    //
+    // Commented out, not removed: this track is coming back. It is the
+    // AI-specialisation 3rd-year program (MERN + Generative AI, Flutter + AI,
+    // AWS + Bedrock/GenAI, ServiceNow + Now Assist) and its card slot has been
+    // handed to the Drive Ready Program below.
+    //
+    // Parked in three places, all three must be un-parked together:
+    //   1. here (the program card + all four syllabi)
+    //   2. components/srkr/courses.jsx  (its four "Courses We Offer" cards)
+    //   3. components/srkr/who-we-are.jsx  (its slide in the story gallery)
+    //
+    // Deliberately NOT parked: lib/registration-schema.js still carries the
+    // AIR-300 / 'AI Ready Engineers' intake (closed). It is stamped on the
+    // records already in the database and the admin analytics tab, the Excel
+    // export and PASSOUT_YEAR_PROGRAM_MAP all read it back — removing it would
+    // break historical reporting, not just the landing page.
+    //
+    // To restore: delete the /* and */ fences below and the three lines of
+    // `aiready` entries in the two components named above.
+    // =====================================================================
+    /*
     {
         id: 'aiready',
         icon: '🤖',
@@ -1148,6 +1171,397 @@ export const programsData = [
                     }
                 ]
             }
+        ]
+    },
+    */
+
+    // =====================================================================
+    // DRIVE READY PROGRAM
+    //
+    // One semester, one chosen industry technology, taken to interview depth
+    // so the student walks into campus placement drives ready. It occupies the
+    // carousel slot the parked AI Ready Program used to hold.
+    //
+    // This is deliberately NOT an AI track. The syllabi below were derived from
+    // the AI Ready ones with every AI-specific module, outcome and title suffix
+    // stripped out. The rule: AI that is simply part of a technology's own
+    // toolchain is fine, a dedicated "AI Integration" module is not — that
+    // belongs in AI Ready, which exists precisely to carry it.
+    //
+    // Showcase only. No `registrationsOpen` / `registrationsClosed` /
+    // `registrationKey`, so the card renders with no intake badge and no
+    // Register CTA (same shape as Owl Coder). Opening an intake here is the
+    // usual two-flag operation: a flag on this card AND a matching program in
+    // lib/registration-schema.js, which is what the form and API enforce.
+    //
+    // Five technologies are offered. Three have syllabi today. Salesforce and
+    // ServiceNow are still to come and sit commented at the END of `courses`
+    // on purpose — the "Courses We Offer" cards address a syllabus by its
+    // position in this array (`courseIndex` in components/srkr/courses.jsx),
+    // so anything inserted ahead of AWS would silently open the wrong syllabus.
+    // Keep the two placeholders last and the live indexes stay 0, 1, 2.
+    // =====================================================================
+    {
+        id: 'driveready',
+        icon: '🎯',
+        name: 'Drive Ready Program',
+        year: '3rd Year',
+        // Supplied artwork, 1600x900 — exactly the 16:9 the card frame expects, so
+        // `object-fit: cover` crops nothing. Note the extension: this one is .jpeg
+        // while every other program banner in that folder is .png.
+        banner: '/assets/images/srkr/project-images/Torii_Program_banners/Drive_Ready.jpeg',
+        // INTAKE OPEN. This is the CARD half of the two-flag rule: it drives the
+        // green badge on the banner and the Register CTA. The half that actually
+        // gates the form and the /api/register write is `open: true` on the
+        // 'driveready' program in lib/registration-schema.js — flip both together
+        // or the UI will advertise an intake the server refuses.
+        registrationsOpen: true,
+        registrationsOpenLabel: 'Registrations are open now',
+        registrationKey: 'driveready',
+        tagline: 'Placement-Focused Technology Specialization',
+        description: 'Pick one industry technology and go deep on it for a semester — built end to end with hands-on projects and interview preparation, so you walk into campus drives ready.',
+        badge: 'Placement Readiness Track',
+        themeColor: 'var(--srkr-tertiary)',
+        accentBg: 'var(--srkr-bg-warm-offwhite)',
+        courses: [
+            {
+                id: 'driveready-fullstack-react',
+                title: 'Full Stack Development Using React',
+                level: 'Beginner to Advanced',
+                prerequisites: 'HTML5, CSS3, and JavaScript Fundamentals',
+                overview: 'Learn advanced JavaScript, React.js, Node.js, Express.js, REST API development, MongoDB, Mongoose, and JWT authentication to develop full-stack web applications.',
+                outcomes: [
+                    'Apply advanced JavaScript concepts, DOM manipulation, and asynchronous programming',
+                    'Build reusable frontend applications using React.js, components, props, state, and hooks',
+                    'Develop interactive React applications with routing, state management, and REST API integration',
+                    'Build backend applications and RESTful APIs using Node.js and Express.js',
+                    'Perform database operations using MongoDB, Mongoose, schemas, and models',
+                    'Implement authentication and authorization using JWT',
+                    'Develop a full-stack web application integrating React, Node.js, Express.js, and MongoDB'
+                ],
+                modules: [
+                    {
+                        moduleNumber: 'Module 1',
+                        title: 'JavaScript in the Browser',
+                        topics: [
+                            'JavaScript',
+                            'DOM Selection and Manipulation',
+                            'ES6+ Features (Destructuring, Spread/Rest, Modules)',
+                            // 'Scope, Closures and the this Keyword',
+                            'Promises, Async/Await and Error Handling',
+                            'Fetch API and Axios',
+                            'JSON, Local Storage and Session Storage',
+                            'NPM Basics'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 2',
+                        title: 'React Fundamentals',
+                        topics: [
+                            'Introduction, JSX and Project Setup (Vite)',
+                            'Functional Components and Reusability',
+                            'Props and State',
+                            'Conditional Rendering and Lists (Keys)',
+                            'Hooks (useState, useEffect)',
+                            'Advanced Hooks (useContext, useRef, useMemo)',
+                            // 'Custom Hooks',
+                            'Forms and Controlled Components'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 3',
+                        title: 'React Applications',
+                        topics: [
+                            'Event Handling',
+                            'React Router (Routes and Path Parameters)',
+                            'State Management (Context API)',
+                            'Consuming REST APIs with Axios',
+                            'Component Styling (CSS Modules)',
+                            'Deployment (Vercel / Netlify)'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 4',
+                        title: 'Node.js & Express.js',
+                        topics: [
+                            'Introduction and Architecture (Event Loop)',
+                            'Project Setup and Fundamentals',
+                            'Modules and NPM Ecosystem',
+                            // 'Core Modules (fs, path, http, events)',
+                            'Asynchronous Programming',
+                            'Express Framework Setup',
+                            'MVC Architecture',
+                            'Routing and Route Parameters',
+                            'Middleware',
+                            'Request and Response Handling',
+                            'Error Handling Middleware',
+                            'Environment Variables (dotenv)'
+                        ]
+                    },
+                    {
+                        // Merged: this was 'Module 5 — REST APIs & MongoDB' and
+                        // 'Module 6 — Mongoose & Authentication'. Folded into one so the
+                        // syllabus reads as six modules rather than seven; the topics are
+                        // unchanged and still in their original teaching order (API layer
+                        // → database → ODM → auth). Splitting them again means cutting
+                        // this list after 'Databases, Collections and Documents'.
+                        moduleNumber: 'Module 5',
+                        title: 'REST APIs, MongoDB & Authentication',
+                        topics: [
+                            'RESTful Principles and Conventions',
+                            'CRUD Operations',
+                            'HTTP Status Codes and Response Structure',
+                            'Input Validation (express-validator)',
+                            'Postman and API Testing',
+                            'Introduction to NoSQL and MongoDB',
+                            'Installation and MongoDB Atlas (Cloud)',
+                            'Databases, Collections and Documents',
+                            'Mongoose (ODM)',
+                            'Connecting Node.js to MongoDB',
+                            'Schemas and Models',
+                            'Schema Validation',
+                            'Authentication vs Authorization',
+                            'JWT (JSON Web Tokens)',
+                            // Parked — uncomment to restore. The trailing comma above is
+                            // kept deliberately so restoring these is a pure uncomment.
+                            // 'Relationships and Population (refs)',
+                            // 'Queries, Filters and Indexing',
+                            // 'Password Hashing (bcrypt)',
+                            // 'Protected Routes and Auth Middleware'
+                        ]
+                    },
+                    {
+                        // Renumbered from 'Module 7' when 5 and 6 merged above. The
+                        // syllabus modal prints `moduleNumber` verbatim while numbering
+                        // the rail by array position, so a stale 'Module 7' here would
+                        // render as "06 — Module 7".
+                        moduleNumber: 'Module 6',
+                        title: 'Hands-on Project',
+                        // One line on purpose. The supplied syllabus left this module's
+                        // `topics` empty, which the modal renders as a "0 topics" row
+                        // opening onto a blank panel — this keeps the row reading
+                        // correctly without pre-committing to a project brief.
+                        topics: [
+                            'Build a complete full-stack web application using the MERN Stack'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'driveready-flutter',
+                title: 'Google Flutter',
+                level: 'Beginner to Advanced',
+                prerequisites: 'Basic Programming Fundamentals',
+                overview: 'Build cross-platform Android and iOS applications from Dart fundamentals through Flutter widgets, Material Design, Provider state management, and live REST API integration.',
+                // Rewritten against the five modules below. The AI Ready version of this
+                // course promised Generative AI APIs, AI chatbots, Claude prompt mastery,
+                // Firebase Auth/Storage and Play/App Store publishing — the AI three are
+                // out by design, and the other two went with the modules that taught them,
+                // so every outcome left here is backed by a module actually taught.
+                outcomes: [
+                    'Write clean, modular Dart programs using collections, functions and control flow',
+                    'Apply object-oriented design in Dart — classes, inheritance, mixins and generics',
+                    'Build complete Android & iOS apps from a single Flutter codebase',
+                    'Compose interfaces with core layout widgets, Material Design components and theming',
+                    'Manage application state with setState fundamentals and the Provider architecture',
+                    'Integrate live REST APIs with JSON serialization, async loading states and error handling'
+                ],
+                modules: [
+                    {
+                        moduleNumber: 'Module 1',
+                        title: 'Introduction to Dart Programming',
+                        topics: [
+                            'Basics of Dart: Variables, Data Types, Operators & Keywords',
+                            'Control Flow: if / else if / else, switch-case statements',
+                            'Loops & Control Statements: for, while, do-while, break, continue',
+                            'Functions, Methods, Optional Parameters & Lambda Expressions',
+                            'Collections Framework: List, Set, Map & Collection Methods'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 2',
+                        title: 'Object-Oriented Programming in Dart',
+                        topics: [
+                            'Classes, objects, constructors & named parameters',
+                            'Inheritance, encapsulation, polymorphism & abstract classes',
+                            'Static variables, methods & factory constructors',
+                            'Enums, mixins & generic types'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 3',
+                        title: 'Introduction to the Flutter Framework',
+                        topics: [
+                            'Flutter SDK installation, CLI setup & emulator config',
+                            'Flutter project creation & folder structure walkthrough',
+                            'Widget Tree concepts: Stateless vs Stateful Widgets',
+                            'Core Layout Widgets: Container, Row, Column, Stack, ListView'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 4',
+                        title: 'Material Design, Navigation & State Management',
+                        topics: [
+                            'Material Design: Scaffold, AppBar, Bottom Navigation Bar',
+                            'UI Components: Buttons, Forms, Input Fields, Dialogs, Bottom Sheets',
+                            'Theming & Styling: Colors, typography, dark/light mode',
+                            'State Management: setState fundamentals & Provider architecture'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 5',
+                        title: 'REST API Integration',
+                        topics: [
+                            'HTTP package, REST API calls & JSON model serialization',
+                            'Error handling, network timeouts & async loading states'
+                        ]
+                    }
+                    // Parked with the AI Ready version of this course: 'AI API Integration
+                    // & AI Chatbot' and 'Claude AI Training & Prompt Mastery' are AI-track
+                    // modules and do not belong here. 'App Deployment & Publishing'
+                    // (Play Store / App Store signing and release) was also dropped from
+                    // the supplied Drive Ready syllabus — restore it as Module 6, and add
+                    // back the matching outcome, if the track is ever lengthened.
+                ]
+            },
+            {
+                id: 'driveready-cloud-devops',
+                title: 'AWS Cloud and DevOps',
+                level: 'Intermediate to Advanced',
+                prerequisites: 'Basic Computer Networking & Operating System Fundamentals',
+                overview: 'Hands-on AWS cloud architecture and DevOps practice — IAM, VPC, EC2, S3, RDS and Lambda, then Git workflows, Docker, Jenkins / GitHub Actions pipelines and Terraform, closing on a 3-tier capstone and certification prep.',
+                // Rewritten against the three modules below. The AI Ready version promised
+                // Bedrock / Knowledge Bases / AgentCore / Amazon Q (AI, out by design) plus
+                // networking fundamentals, Linux Bash, Kubernetes/EKS and the AWS Certified
+                // AI Practitioner (AIF-C01) — all of which belong to modules that are
+                // commented out below, so they are not claimed here either.
+                outcomes: [
+                    'Architect scalable AWS cloud infrastructure (EC2, S3, RDS, VPC, IAM, Serverless Lambda)',
+                    'Design secure AWS networks with VPCs, subnets, route tables, NAT and security groups',
+                    'Containerize applications with Docker and Docker Compose',
+                    'Automate infrastructure as code with Terraform and build CI/CD pipelines with GitHub Actions / Jenkins',
+                    'Monitor and audit workloads with CloudWatch, CloudTrail and AWS Lambda',
+                    'Build a production 3-tier capstone application with full CI/CD and prepare for the AWS Certified Cloud Practitioner (CLF-C02) exam'
+                ],
+                // NOTE ON NUMBERING: the live modules are renumbered 1–3. The syllabus
+                // modal prints `moduleNumber` verbatim as the row eyebrow while numbering
+                // the rail by array position, so leaving the original 'Module 3/4/5' here
+                // would have rendered as "01 — Module 3". If any parked module below is
+                // restored, renumber the whole list again.
+                modules: [
+                    // {
+                    //     moduleNumber: 'Module 1',
+                    //     title: 'Networking Essentials',
+                    //     topics: [
+                    //         'OSI 7-Layer & TCP/IP Network Models, Ports & Protocols',
+                    //         'IPv4 / IPv6 Addressing, Subnetting & CIDR Notation',
+                    //         'Routing, Switching, DNS & DHCP Name Resolution',
+                    //         'Network Security: Firewalls, VPNs, NAT Gateways & Proxies',
+                    //         'Hands-on Lab: Subnet Design Exercise & Wireshark Packet Capture'
+                    //     ]
+                    // },
+                    // {
+                    //     moduleNumber: 'Module 2',
+                    //     title: 'Linux Fundamentals & Shell Scripting',
+                    //     topics: [
+                    //         'Linux Architecture & Major Distributions (Amazon Linux, Ubuntu)',
+                    //         'Filesystem Hierarchy, Users, Groups & Sudo Permissions',
+                    //         'Package Management (yum/dnf, apt) & Systemd Service Controls',
+                    //         'Bash Scripting: Variables, Loops, Conditionals & Functions',
+                    //         'Remote Access (SSH Key-Auth), Cron Jobs & Journald System Logs',
+                    //         'Hands-on Lab: Provision, Harden & Automate an EC2 Linux Server'
+                    //     ]
+                    // },
+                    {
+                        moduleNumber: 'Module 1',
+                        title: 'AWS Cloud Core Services',
+                        topics: [
+                            'AWS Global Infrastructure: Regions, Availability Zones & Edge Locations',
+                            'Identity & Access Management (IAM): Users, Roles, Policies & MFA',
+                            'Virtual Private Cloud (VPC): Subnets, Route Tables, NAT & Security Groups',
+                            'Compute: Amazon EC2 Instances, AMIs, Auto Scaling & Elastic Load Balancing',
+                            'Storage & Databases: S3 Lifecycle Policies, RDS & DynamoDB',
+                            'Observability: CloudWatch, CloudTrail & AWS Lambda',
+                            // 'Cloud Security: Security Hub, GuardDuty, WAF & Well-Architected Framework',
+                            'Mini-Project: Deploy a Highly Available 3-Tier Web App on AWS'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 2',
+                        title: 'DevOps',
+                        topics: [
+                            'DevOps Culture, Branching Strategies & Git / GitHub Workflows',
+                            'Automated CI/CD Pipelines with Jenkins, GitHub Actions',
+                            'Docker: Containerization, Docker Compose',
+                            // 'Kubernetes & Amazon EKS: Pods, Deployments, Services & Helm Charts',
+                            'Infrastructure as Code (IaC) with Terraform & CloudFormation',
+                            // 'Configuration Management with Ansible & DevSecOps Security Scanning',
+                            'Hands-on Project: End-to-End CI/CD Pipeline Deploying App to EC2'
+                        ]
+                    },
+                    // {
+                    //     moduleNumber: 'Module 5',
+                    //     title: 'AI on AWS (GenAI & MLOps)',
+                    //     duration: '18 Hours',
+                    //     topics: [
+                    //         'AWS AI/ML Ecosystem & Foundation Models Overview',
+                    //         'Amazon Bedrock: Unified Claude, Llama & Nova Model Access',
+                    //         'Knowledge Bases for Retrieval-Augmented Generation (RAG)',
+                    //         'Bedrock AgentCore: Autonomous Multi-Tool AI Agents',
+                    //         'Amazon Q Developer: AI Pair-Programming (/dev, /transform, /test)',
+                    //         'Amazon SageMaker Fundamentals & Responsible AI Guardrails',
+                    //         'Hands-on Lab: Build a RAG Chatbot with Bedrock Knowledge Bases'
+                    //     ]
+                    // },
+                    {
+                        moduleNumber: 'Module 3',
+                        title: 'Capstone Project & AWS Certification Prep',
+                        topics: [
+                            'Capstone Project: 3-Tier App with Full CI/CD & EC2 Deployment',
+                            'Live Project Demonstration, Architecture Review & Defense',
+                            'AWS Certified Cloud Practitioner (CLF-C02) Prep & Mock Questions',
+                            'AWS Certified Solutions Architect – Associate Roadmap',
+                            'Final Practical Assessment & Technical Interview Prep'
+                        ]
+                    }
+                ]
+            }
+            // ── PENDING SYLLABI ───────────────────────────────────────────────
+            // Salesforce and ServiceNow are the other two Drive Ready technologies.
+            // Their syllabi have not been supplied yet, so they are not shipped as
+            // empty cards. Paste each one in place of its skeleton, drop the comment
+            // fence, and add the matching "Courses We Offer" card in
+            // components/srkr/courses.jsx with `courseIndex: 3` and `4` — the two
+            // positions these take. Keep them LAST in this array; inserting a course
+            // ahead of AWS Cloud and DevOps shifts its index and its course card
+            // would then open the wrong syllabus.
+            //
+            // Note the ServiceNow syllabus parked with the AI Ready program above is
+            // the AI-track version (Now Assist, GenAI Controller, AI Agent Studio).
+            // The Drive Ready one must have all of that stripped out.
+            //
+            // ,{
+            //     id: 'driveready-salesforce',
+            //     title: 'Salesforce',
+            //     level: '',
+            //     prerequisites: '',
+            //     overview: '',
+            //     outcomes: [],
+            //     modules: [
+            //         { moduleNumber: 'Module 1', title: '', topics: [] }
+            //     ]
+            // },
+            // {
+            //     id: 'driveready-servicenow',
+            //     title: 'ServiceNow',
+            //     level: '',
+            //     prerequisites: '',
+            //     overview: '',
+            //     outcomes: [],
+            //     modules: [
+            //         { moduleNumber: 'Module 1', title: '', topics: [] }
+            //     ]
+            // }
         ]
     },
     {

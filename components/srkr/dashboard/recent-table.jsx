@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { shortBranch, formatDateTime } from './dashboard-theme';
+import { shortBranch, shortTech, formatDateTime } from './dashboard-theme';
 import { IconSearch, IconInbox } from './dashboard-icons';
 
 export default function RecentTable({ rows }) {
@@ -11,7 +11,7 @@ export default function RecentTable({ rows }) {
         const q = query.trim().toLowerCase();
         if (!q) return rows;
         return rows.filter((r) =>
-            [r.fullName, r.rollNumber, r.collegeEmail, r.mobileNumber, r.branch, r.programName, r.registrationId]
+            [r.fullName, r.rollNumber, r.collegeEmail, r.mobileNumber, r.branch, r.programName, r.technology, r.registrationId]
                 .some((v) => String(v || '').toLowerCase().includes(q))
         );
     }, [rows, query]);
@@ -21,7 +21,7 @@ export default function RecentTable({ rows }) {
             <div className="dash-table-toolbar">
                 <div>
                     <h3 className="dash-card-title">Recent registrations</h3>
-                    <p className="dash-card-sub">Latest {rows.length} shown · search by name, roll, email, branch or program</p>
+                    <p className="dash-card-sub">Latest {rows.length} shown · search by name, roll, email, branch, program or technology</p>
                 </div>
                 <div className="dash-search">
                     <IconSearch />
@@ -46,6 +46,7 @@ export default function RecentTable({ rows }) {
                             <th>Year</th>
                             <th>Program</th>
                             <th>Batch</th>
+                            <th>Technology</th>
                             <th>CGPA</th>
                             <th>Backlogs</th>
                             <th>Slot</th>
@@ -57,7 +58,7 @@ export default function RecentTable({ rows }) {
                     <tbody>
                         {filtered.length === 0 ? (
                             <tr>
-                                <td colSpan={13} className="dash-table-empty">
+                                <td colSpan={14} className="dash-table-empty">
                                     {rows.length === 0 ? 'No registrations yet.' : 'No matches for your search.'}
                                 </td>
                             </tr>
@@ -70,6 +71,10 @@ export default function RecentTable({ rows }) {
                                 <td>{r.passoutYear}</td>
                                 <td>{r.programName}</td>
                                 <td>{r.batch || '—'}</td>
+                                {/* Shortened for the column width; the full label is on hover
+                                    and in the Excel export. An em dash means the student's
+                                    intake never offered a choice. */}
+                                <td title={r.technology || ''} style={{ whiteSpace: 'nowrap' }}>{r.technology ? shortTech(r.technology) : '—'}</td>
                                 <td>{typeof r.cgpa === 'number' ? r.cgpa.toFixed(2) : '—'}</td>
                                 <td>
                                     {typeof r.activeBacklogs === 'number'

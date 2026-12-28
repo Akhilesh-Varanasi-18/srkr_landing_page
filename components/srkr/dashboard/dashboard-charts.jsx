@@ -31,6 +31,8 @@ import {
     BACKLOG_COLORS,
     BRANCH_RAMP,
     SLOT_COLORS,
+    TECHNOLOGY_COLORS,
+    shortTech,
     shortBranch,
     shortDay,
     pct
@@ -550,8 +552,11 @@ export function MoonUptake({ data, span = 4 }) {
     );
 }
 
-// ── Moon Coder: CGPA bands ─────────────────────────────────────────────────
-export function CgpaBands({ data, academics, span = 4 }) {
+// ── CGPA bands ─────────────────────────────────────────────────────────────
+// Shared by every intake that collects academics — Moon Coder (mandatory) and
+// Drive Ready (optional) today — so `label` names the cohort on screen rather
+// than the card hardcoding one program.
+export function CgpaBands({ data, academics, span = 4, label = 'Moon Coder' }) {
     const rows = CGPA_BAND_ORDER.map((name) => ({ name, value: data?.find((d) => d.name === name)?.value || 0 }));
     const total = rows.reduce((s, d) => s + d.value, 0);
     return (
@@ -559,7 +564,7 @@ export function CgpaBands({ data, academics, span = 4 }) {
             <div className="dash-card-head dash-card-head--split">
                 <div>
                     <h3 className="dash-card-title">Overall CGPA</h3>
-                    <p className="dash-card-sub">Moon Coder registrations by CGPA band</p>
+                    <p className="dash-card-sub">{label} registrations by CGPA band</p>
                 </div>
                 {academics?.avgCgpa != null && (
                     <div className="dash-stat-chip">
@@ -595,7 +600,7 @@ const backlogLabel = (name) => {
     return `${name} backlogs`;
 };
 
-export function BacklogSplit({ data, span = 4 }) {
+export function BacklogSplit({ data, span = 4, label = 'Moon Coder' }) {
     const rows = BACKLOG_ORDER.map((name) => ({ name, value: data?.find((d) => d.name === name)?.value || 0 }));
     const total = rows.reduce((s, d) => s + d.value, 0);
     const clear = rows[0].value;
@@ -605,7 +610,7 @@ export function BacklogSplit({ data, span = 4 }) {
             <div className="dash-card-head dash-card-head--split">
                 <div>
                     <h3 className="dash-card-title">Active backlogs</h3>
-                    <p className="dash-card-sub">Moon Coder registrations by number of active backlogs</p>
+                    <p className="dash-card-sub">{label} registrations by number of active backlogs</p>
                 </div>
                 {total > 0 && (
                     <div className="dash-stat-chip">
@@ -673,6 +678,101 @@ export function TimeSlotSplit({ data, span = 5 }) {
                             ))}
                         </div>
                     </>
+                )}
+            </div>
+        </div>
+    );
+}
+
+// ── Drive Ready: which technology students chose ──────────────────────────
+// The headline figure of the intake — it is what decides how many seats each
+// track needs. Catalogue order, not descending: a technology nobody has picked
+// yet is a real and useful zero, and sorting by size would hide it at the end.
+export function TechnologySplit({ data, span = 5, coverage = null }) {
+    const rows = (data || []).map((d) => ({ name: d.name, value: d.value || 0 }));
+    const total = rows.reduce((s, r) => s + r.value, 0);
+    const top = rows.reduce((a, r) => (r.value > (a?.value || 0) ? r : a), null);
+    return (
+        <div className={`dash-card dash-card--${span}`}>
+            <div className="dash-card-head">
+                <h3 className="dash-card-title">Technology preference</h3>
+                <p className="dash-card-sub">
+                    {total === 0
+                        ? 'Which track Drive Ready registrants chose'
+                        : `${total} chose a track${top && top.value > 0 ? ` · ${shortTech(top.name)} leads with ${top.value}` : ''}`}
+                </p>
+            </div>
+            <div className="dash-card-body">
+                {total === 0 ? <EmptyChart label="No technology choices yet" /> : (
+                    <>
+                        <div className="dash-donut-wrap">
+                            <ResponsiveContainer width="100%" height={200}>
+                                <PieChart>
+                                    <Pie data={rows} dataKey="value" nameKey="name" innerRadius={62} outerRadius={90} paddingAngle={2} stroke="none" startAngle={90} endAngle={-270}>
+                                        {rows.map((d) => <Cell key={d.name} fill={TECHNOLOGY_COLORS[d.name] || BRAND.muted} />)}
+                                    </Pie>
+                                    <Tooltip content={<ChartTooltip />} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                            <div className="dash-donut-center">
+                                <strong>{total}</strong>
+                                <span>Students</span>
+                            </div>
+                        </div>
+                        <div className="dash-legend">
+                            {rows.map((d) => (
+                                <div className="dash-legend-item" key={d.name}>
+                                    <span className="dash-legend-swatch" style={{ background: TECHNOLOGY_COLORS[d.name] || BRAND.muted }} />
+                                    <span>{d.name}</span>
+                                    <span className="dash-legend-val">{d.value} · {pct(d.value, total)}%</span>
+                                </div>
+                            ))}
+                        </div>
+                        {coverage}
+                    </>
+                )}
+            </div>
+        </div>
+    );
+}
+
+// Technology x branch — which departments want which track. Stacked, one row per
+// branch, ordered by branch size so the big departments read first.
+export function TechnologyByBranch({ data, technologies, span = 7 }) {
+    const rows = data || [];
+    const keys = technologies || [];
+    const total = rows.reduce((s, r) => s + keys.reduce((t, k) => t + (r[k] || 0), 0), 0);
+    const height = Math.max(240, rows.length * 38);
+    return (
+        <div className={`dash-card dash-card--${span}`}>
+            <div className="dash-card-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+                <div>
+                    <h3 className="dash-card-title">Technology by branch</h3>
+                    <p className="dash-card-sub">Which departments picked which track</p>
+                </div>
+                <div className="dash-legend" style={{ marginTop: 0 }}>
+                    {keys.map((k) => (
+                        <div key={k} className="dash-legend-item">
+                            <span className="dash-legend-swatch" style={{ background: TECHNOLOGY_COLORS[k] || BRAND.muted }} />
+                            <span>{shortTech(k)}</span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+            <div className="dash-card-body">
+                {total === 0 ? <EmptyChart label="No technology choices yet" /> : (
+                    <ResponsiveContainer width="100%" height={height}>
+                        <BarChart data={rows} layout="vertical" margin={{ top: 0, right: 16, left: 8, bottom: 0 }}>
+                            <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                            <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} />
+                            <YAxis type="category" dataKey="name" tickFormatter={shortBranch} tickLine={false} axisLine={false} width={78} />
+                            <Tooltip cursor={{ fill: 'rgba(226,84,76,0.06)' }} content={<ChartTooltip />} />
+                            {keys.map((k, i) => (
+                                <Bar key={k} dataKey={k} name={shortTech(k)} stackId="tech" fill={TECHNOLOGY_COLORS[k] || BRAND.muted}
+                                     radius={i === keys.length - 1 ? [0, 6, 6, 0] : [0, 0, 0, 0]} maxBarSize={30} />
+                            ))}
+                        </BarChart>
+                    </ResponsiveContainer>
                 )}
             </div>
         </div>

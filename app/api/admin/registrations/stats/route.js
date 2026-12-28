@@ -20,6 +20,11 @@ const RECENT_LIMIT = 100;
 // SkillUp batch) and academics (CGPA, backlogs) the dashboard tracks.
 const MOON = PROGRAM_BY_KEY.mooncoder;
 
+// Drive Ready is the technology-choice intake: every row carries exactly one of
+// the five technologies, which is the figure the whole program is planned around
+// (how many seats each track needs).
+const DRIVE = PROGRAM_BY_KEY.driveready;
+
 // Programs that have run more than one intake. Only their rows carry
 // `intakeLabel`, and only they get an intake breakdown / filter.
 const INTAKE_CODES = REGISTRATION_PROGRAMS.filter((p) => p.intakeLabel).map((p) => p.code);
@@ -153,6 +158,36 @@ export async function GET(request) {
                             { $match: { programCode: MOON.code, timeSlot: { $type: 'string' } } },
                             { $group: { _id: { batch: { $ifNull: ['$batch', 'Unknown'] }, slot: '$timeSlot' }, n: { $sum: 1 } } }
                         ],
+                        // Drive Ready technology choice. Matched on the field EXISTING
+                        // rather than on the program code so the figures stay right if a
+                        // second intake ever offers the same choice.
+                        byTechnology: [
+                            { $match: { technology: { $type: 'string' } } },
+                            { $group: { _id: '$technology', n: { $sum: 1 } } }
+                        ],
+                        technologyByBranch: [
+                            { $match: { technology: { $type: 'string' } } },
+                            { $group: { _id: { branch: '$branch', technology: '$technology' }, n: { $sum: 1 } } }
+                        ],
+                        technologyByGender: [
+                            { $match: { technology: { $type: 'string' } } },
+                            { $group: { _id: { technology: '$technology', gender: '$gender' }, n: { $sum: 1 } } }
+                        ],
+                        // How many Drive Ready rows actually carry the optional academic
+                        // numbers. Counted separately from `academics` above because for
+                        // this intake a missing CGPA is normal, not a data fault — the
+                        // panel reports coverage so nobody reads an average off 3 rows.
+                        driveAcademics: [
+                            { $match: { programCode: DRIVE.code } },
+                            {
+                                $group: {
+                                    _id: null,
+                                    n: { $sum: 1 },
+                                    withCgpa: { $sum: { $cond: [{ $isNumber: '$cgpa' }, 1, 0] } },
+                                    withBacklogs: { $sum: { $cond: [{ $isNumber: '$activeBacklogs' }, 1, 0] } }
+                                }
+                            }
+                        ],
                         laptopByProgram: [
                             { $group: { _id: { program: '$programName', laptop: '$hasLaptop' }, n: { $sum: 1 } } }
                         ],
@@ -196,6 +231,7 @@ export async function GET(request) {
                                     activeBacklogs: 1,
                                     batch: 1,
                                     timeSlot: 1,
+                                    technology: 1,
                                     programName: 1,
                                     createdAt: 1
                                 }
@@ -211,12 +247,13 @@ export async function GET(request) {
         // Coder eligible count comes from the roster, which is the eligibility list.
         const todayStart = startOfISTDay(now);
         const weekStart = new Date(todayStart.getTime() - 6 * 24 * 60 * 60 * 1000);
-        const [[facet], allTotal, todayCount, weekCount, moonTotal, roster, perProgram, byIntake] = await Promise.all([
+        const [[facet], allTotal, todayCount, weekCount, moonTotal, driveTotal, roster, perProgram, byIntake] = await Promise.all([
             facetQuery,
             collection.countDocuments({ ...excludeHidden }),
             collection.countDocuments({ createdAt: { $gte: todayStart }, ...excludeHidden }),
             collection.countDocuments({ createdAt: { $gte: weekStart }, ...excludeHidden }),
             collection.countDocuments({ programCode: MOON.code }),
+            collection.countDocuments({ programCode: DRIVE.code }),
             eligibleRoster().catch((error) => {
                 console.error('[stats] roster unavailable:', error);
                 return [];
@@ -262,8 +299,14 @@ export async function GET(request) {
 
         // Reshape laptop×program into one row per program: { program, short, Yes, No }
         // for the grouped-bar chart, ordered foundation → core → industry → Moon.
-        const PROGRAM_ORDER = ['Bamboo Coder', 'SkillUp Coder', 'AI Ready Engineers', 'Moon Coder'];
-        const PROGRAM_SHORT = { 'Bamboo Coder': 'Bamboo', 'SkillUp Coder': 'SkillUp', 'AI Ready Engineers': 'AI Ready', 'Moon Coder': 'Moon' };
+        const PROGRAM_ORDER = ['Bamboo Coder', 'SkillUp Coder', 'AI Ready Engineers', 'Drive Ready Program', 'Moon Coder'];
+        const PROGRAM_SHORT = {
+            'Bamboo Coder': 'Bamboo',
+            'SkillUp Coder': 'SkillUp',
+            'AI Ready Engineers': 'AI Ready',
+            'Drive Ready Program': 'Drive Ready',
+            'Moon Coder': 'Moon'
+        };
         const lbpMap = new Map();
         facet.laptopByProgram.forEach((r) => {
             const prog = r._id?.program;
@@ -322,6 +365,56 @@ export async function GET(request) {
             if (row && r._id?.slot) row[r._id.slot] = (row[r._id.slot] || 0) + r.n;
         });
 
+        // Drive Ready: the technology split in CATALOGUE order (so an untaken
+        // technology still shows as a real zero rather than vanishing), plus any
+        // label no longer on offer so historical rows keep counting.
+        const techLabels = (DRIVE.technologies || []).map((t) => t.label);
+        const techCounts = new Map(clean(facet.byTechnology).map((r) => [r._id, r.n]));
+        const allTechLabels = [...techLabels, ...[...techCounts.keys()].filter((l) => !techLabels.includes(l))];
+        const byTechnology = allTechLabels.map((name) => ({ name, value: techCounts.get(name) || 0 }));
+
+        // Technology x branch, one row per branch, every technology a key — the
+        // shape the stacked bar wants. Branches ordered by total size.
+        const techBranchRows = new Map();
+        facet.technologyByBranch.forEach((r) => {
+            const branch = r._id?.branch;
+            const techName = r._id?.technology;
+            if (!branch || !techName) return;
+            if (!techBranchRows.has(branch)) {
+                techBranchRows.set(branch, { name: branch, ...Object.fromEntries(allTechLabels.map((l) => [l, 0])) });
+            }
+            techBranchRows.get(branch)[techName] = (techBranchRows.get(branch)[techName] || 0) + r.n;
+        });
+        const technologyByBranch = [...techBranchRows.values()].sort(
+            (a, b) => allTechLabels.reduce((s, l) => s + (b[l] || 0), 0) - allTechLabels.reduce((s, l) => s + (a[l] || 0), 0)
+        );
+
+        // Technology x gender, same shape, one row per technology.
+        const techGenderRows = allTechLabels.map((name) => ({ name, Male: 0, Female: 0 }));
+        const techGenderByName = new Map(techGenderRows.map((r) => [r.name, r]));
+        facet.technologyByGender.forEach((r) => {
+            const row = techGenderByName.get(r._id?.technology);
+            if (row && (r._id?.gender === 'Male' || r._id?.gender === 'Female')) row[r._id.gender] += r.n;
+        });
+
+        const driveRow = facet.driveAcademics[0] || null;
+        const driveReady = {
+            programName: DRIVE.programName,
+            open: DRIVE.open,
+            registered: driveTotal,
+            registeredInRange: byTechnology.reduce((s, t) => s + t.value, 0),
+            technologies: allTechLabels,
+            byTechnology,
+            technologyByBranch,
+            technologyByGender: techGenderRows,
+            // CGPA and backlogs are OPTIONAL on this intake, so the panel states
+            // how many rows actually answered. Without this an average computed
+            // from a handful of replies would read as the cohort's average.
+            inRange: driveRow?.n || 0,
+            withCgpa: driveRow?.withCgpa || 0,
+            withBacklogs: driveRow?.withBacklogs || 0
+        };
+
         const moonCoder = {
             programName: MOON.programName,
             open: MOON.open,
@@ -364,6 +457,8 @@ export async function GET(request) {
             byTimeSlot,
             slotByBatch,
             moonCoder,
+            byTechnology,
+            driveReady,
             byProgram: facet.byProgram
                 .filter((r) => r._id?.name)
                 .map((r) => ({ name: r._id.name, year: r._id.year, label: r._id.label, value: r.n })),

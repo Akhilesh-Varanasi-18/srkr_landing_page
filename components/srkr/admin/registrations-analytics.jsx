@@ -19,7 +19,9 @@ import {
     CgpaBands,
     BacklogSplit,
     TimeSlotSplit,
-    SlotByBatch
+    SlotByBatch,
+    TechnologySplit,
+    TechnologyByBranch
 } from '../dashboard/dashboard-charts';
 import { RANGES, RANGE_LABELS, formatDateTime } from '../dashboard/dashboard-theme';
 import { IconDownload, IconRefresh, IconAlert } from '../dashboard/dashboard-icons';
@@ -338,6 +340,15 @@ export default function RegistrationsAnalytics() {
     const stale = loading && Boolean(data);
     const showMoon = Boolean(data?.moonCoder) && (shown === ALL || shown === 'mooncoder');
     const showAdmission = shown === ALL || shown === 'bamboo';
+    // Drive Ready's own section. Shown on its tab, and on All programs only once
+    // there is something to show — an empty technology donut on the all-programs
+    // view would just be noise for the four intakes that never offered a choice.
+    const drive = data?.driveReady || null;
+    const driveHasRows = Boolean(drive && (drive.registered > 0 || drive.registeredInRange > 0));
+    const showDrive = Boolean(drive) && (shown === 'driveready' || (shown === ALL && driveHasRows));
+    // CGPA and backlogs are OPTIONAL on Drive Ready, so the two academic charts
+    // ride with its section rather than with Moon Coder's.
+    const showDriveAcademics = showDrive && shown === 'driveready';
     const single = shown !== ALL;
 
     const programOptions = [
@@ -468,6 +479,43 @@ export default function RegistrationsAnalytics() {
                         branchCount={data.byBranch.length}
                     />
 
+                    {showDrive && (
+                        <>
+                            <div className="dash-section-head">
+                                <h2>{drive.programName} intake</h2>
+                                {drive.open && <span className="dash-section-tag">Registrations open</span>}
+                            </div>
+                            <div className="dash-grid">
+                                <TechnologySplit
+                                    data={drive.byTechnology || []}
+                                    span={showDriveAcademics ? 5 : 5}
+                                    coverage={
+                                        showDriveAcademics ? (
+                                            <p className="dash-card-note">
+                                                {/* CGPA and backlogs are optional here, so say how many
+                                                    answered — an average off a handful of replies must
+                                                    not read as the cohort's. */}
+                                                {num(drive.withCgpa)} of {num(drive.inRange)} gave a CGPA
+                                                {' · '}{num(drive.withBacklogs)} gave backlogs
+                                            </p>
+                                        ) : null
+                                    }
+                                />
+                                <TechnologyByBranch
+                                    data={drive.technologyByBranch || []}
+                                    technologies={drive.technologies || []}
+                                    span={7}
+                                />
+                                {showDriveAcademics && (
+                                    <>
+                                        <CgpaBands data={data.byCgpaBand || []} academics={data.academics} span={6} label={drive.programName} />
+                                        <BacklogSplit data={data.byBacklogs || []} span={6} label={drive.programName} />
+                                    </>
+                                )}
+                            </div>
+                        </>
+                    )}
+
                     {showMoon && (
                         <>
                             <div className="dash-section-head">
@@ -476,8 +524,8 @@ export default function RegistrationsAnalytics() {
                             </div>
                             <div className="dash-grid">
                                 <MoonUptake data={data.moonCoder} span={4} />
-                                <CgpaBands data={data.byCgpaBand || []} academics={data.academics} span={4} />
-                                <BacklogSplit data={data.byBacklogs || []} span={4} />
+                                <CgpaBands data={data.byCgpaBand || []} academics={data.academics} span={4} label={data.moonCoder.programName} />
+                                <BacklogSplit data={data.byBacklogs || []} span={4} label={data.moonCoder.programName} />
                                 <TimeSlotSplit data={data.byTimeSlot || []} span={5} />
                                 <SlotByBatch data={data.slotByBatch || []} slots={data.moonCoder.timeSlots || []} span={7} />
                             </div>

@@ -936,3 +936,17 @@
 // Backlog pills in the recent-registrations table.
 .dash-pill--ok   { background: rgba(16, 185, 129, 0.12); color: #047857; }           // --srkr-success
 .dash-pill--warn { background: rgba(242, 166, 59, 0.18); color: #92400e; }           // --srkr-tertiary
+
+// Coverage footnote under a chart whose source field is OPTIONAL — e.g. the
+// Drive Ready technology donut, which states how many of those registrations
+// actually supplied a CGPA. Without it an average computed from a handful of
+// replies reads as the whole cohort's. Qualified with .dash-card so it outranks
+// the nested card rules defined earlier in the file.
+.dash-card .dash-card-note {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px dashed var(--srkr-border);
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--srkr-muted);
+}

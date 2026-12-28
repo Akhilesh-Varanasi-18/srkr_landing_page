@@ -25,8 +25,34 @@ export const PROGRAM_COLORS = {
     'Bamboo Coder': BRAND.primary,
     'SkillUp Coder': BRAND.secondary,
     'AI Ready Engineers': BRAND.tertiary,
+    // Drive Ready took AI Ready's slot and its cohort, so it takes the tertiary
+    // amber too — AI Ready is parked on the site and the two never appear in the
+    // same live chart. Swap one of them if AI Ready is ever un-parked.
+    'Drive Ready Program': BRAND.tertiary,
     'Moon Coder': BRAND.purple
 };
+
+// Drive Ready technology tracks, in catalogue order. Five clearly separable hues
+// rather than a ramp: these are unordered categories (nobody's Flutter is
+// "more" than somebody's Salesforce), so a sequential scale would imply a rank
+// that is not there. Lookup is by label, which is what the rows store.
+export const TECHNOLOGY_COLORS = {
+    'Full Stack Development Using React': BRAND.primary,
+    'Google Flutter': BRAND.sky,
+    Salesforce: BRAND.blue,
+    ServiceNow: BRAND.green,
+    'AWS Cloud and DevOps': BRAND.tertiary
+};
+
+// Shortens a technology label for a cramped axis or legend.
+export const TECHNOLOGY_SHORT = {
+    'Full Stack Development Using React': 'Full Stack',
+    'Google Flutter': 'Flutter',
+    Salesforce: 'Salesforce',
+    ServiceNow: 'ServiceNow',
+    'AWS Cloud and DevOps': 'AWS & DevOps'
+};
+export const shortTech = (name) => TECHNOLOGY_SHORT[name] || name;
 
 // Moon Coder academics: CGPA bands run cool→warm with the grade, backlog counts
 // go green (clear) → slate (several).

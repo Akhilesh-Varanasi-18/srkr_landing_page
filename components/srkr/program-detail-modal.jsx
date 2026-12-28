@@ -27,7 +27,9 @@ const PROGRAM_ICONS = {
     bamboo: { color: 'var(--srkr-primary)', svg: (<svg viewBox="0 0 24 24" width="27" height="27" {...badgeIc}><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m6 9 3 3-3 3" /><path d="M13 15h4" /></svg>) },
     // SkillUp Coder — DSA / problem solving: code brackets
     skillup: { color: 'var(--srkr-secondary)', svg: (<svg viewBox="0 0 24 24" width="27" height="27" {...badgeIc}><polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" /></svg>) },
-    // AI Ready — chip / CPU
+    // Drive Ready — placement target: hit the drive
+    driveready: { color: 'var(--srkr-tertiary)', svg: (<svg viewBox="0 0 24 24" width="27" height="27" {...badgeIc}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.4" /></svg>) },
+    // AI Ready — chip / CPU (parked with the program, kept so restoring is one step)
     aiready: { color: 'var(--srkr-tertiary)', svg: (<svg viewBox="0 0 24 24" width="27" height="27" {...badgeIc}><rect x="4" y="4" width="16" height="16" rx="2" /><rect x="9" y="9" width="6" height="6" /><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" /></svg>) },
     // Owl Coder — advanced CP: braces
     owlcoder: { color: 'var(--srkr-primary)', svg: (<svg viewBox="0 0 24 24" width="27" height="27" {...badgeIc}><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1" /><path d="M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1" /></svg>) },

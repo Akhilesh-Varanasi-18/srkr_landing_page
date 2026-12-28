@@ -24,7 +24,7 @@ function duplicateFieldFrom(error) {
 
 // What a roster-gated student actually types. Anything else in the body is
 // ignored for those intakes — the rest of the record comes from the server.
-const GATED_INPUTS = ['cgpa', 'activeBacklogs', 'timeSlot'];
+const GATED_INPUTS = ['cgpa', 'activeBacklogs', 'timeSlot', 'technology'];
 
 /**
  * A closed intake is refused outright rather than reported as a bad field: a
@@ -211,11 +211,15 @@ export async function POST(request) {
     // 5. Build the record. Academic fields are stored as numbers (they feed the
     //    dashboard's CGPA bands and backlog split); the time slot keeps its label
     //    and key; the pre-fill block records where the details came from.
-    const { cgpa, activeBacklogs, timeSlot, timeSlotKey, eapcetRank, jeeRank, ...studentValues } = values;
+    const { cgpa, activeBacklogs, timeSlot, timeSlotKey, technology, technologyKey, eapcetRank, jeeRank, ...studentValues } = values;
     const document = {
         ...studentValues,
         ...(validated.academics ? { cgpa, activeBacklogs } : {}),
         ...(validated.timeSlots ? { timeSlot, timeSlotKey } : {}),
+        // The one technology a Drive Ready student trains on. Both the label and
+        // the key are written: the label is what the Excel and the charts read,
+        // the key is what survives a future rewording of that label.
+        ...(validated.technologies ? { technology, technologyKey } : {}),
         // Optional entrance ranks, stored only for an intake that asks. Both are
         // written even when blank so the dashboard can tell "asked and left
         // empty" (management quota) apart from "never asked" — byAdmission in
@@ -262,7 +266,8 @@ export async function POST(request) {
                         residenceType: values.residenceType,
                         hasLaptop: values.hasLaptop,
                         batch: identity?.student.batch || null,
-                        timeSlot: timeSlot || null
+                        timeSlot: timeSlot || null,
+                        technology: technology || null
                     }
                 },
                 { status: 201 }

@@ -34,6 +34,15 @@ const coursesList = [
         tags: ['Arrays & Strings', 'Searching & Sorting', 'Hashing & Sets', 'Recursion', 'Linked Lists & Trees'],
         courseIndex: 0,
     },
+    // =====================================================================
+    // AI READY PROGRAM COURSE CARDS — PARKED 2026-12-28. DO NOT DELETE.
+    // Four cards (Full Stack + AI, Flutter + AI, AWS + AI, ServiceNow) parked
+    // alongside the program itself in components/srkr/programs-data.js and its
+    // slide in components/srkr/who-we-are.jsx. Un-park all three together.
+    // On restore, re-check each `courseIndex` against the position of that
+    // course inside programsData's `aiready.courses` array.
+    // =====================================================================
+    /*
     {
         id: 'aiready-fullstack',
         programId: 'aiready',
@@ -137,6 +146,98 @@ const coursesList = [
         ],
         tags: ['Now Platform', 'GlideRecord Scripting', 'Flow Designer', 'Now Assist AI', 'CSA & CAD Prep'],
         courseIndex: 3,
+    },
+    */
+
+    // ── DRIVE READY PROGRAM COURSE CARDS ─────────────────────────────────
+    // Three of the five Drive Ready technologies. Salesforce and ServiceNow
+    // have no syllabus yet and are parked as skeletons at the end of
+    // `driveready.courses` in programs-data.js — when they arrive, add their
+    // cards here with `courseIndex: 3` and `4`.
+    //
+    // `courseIndex` is a POSITION into programsData's `driveready.courses`, not
+    // a lookup by id: handleOpenSyllabus() below passes it straight to the
+    // modal. Reorder that array and these numbers must move with it.
+    //
+    // Nothing AI here by design — that is what the parked AI Ready track above
+    // is for. Drive Ready teaches the technology itself, for placement drives.
+    {
+        id: 'driveready-fullstack-react',
+        programId: 'driveready',
+        title: 'Full Stack Development Using React',
+        category: 'dev',
+        categoryLabel: 'Full Stack',
+        programName: 'Drive Ready Program',
+        programYear: '3rd Year',
+        modulesCount: '6 Modules',
+        accentColor: 'var(--srkr-primary)',
+        accentGradient: 'var(--srkr-gradient-primary)',
+        accentBg: 'var(--srkr-bg-coral-tint)',
+        icon: (
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="16 18 22 12 16 6" />
+                <polyline points="8 6 2 12 8 18" />
+                <line x1="14" y1="4" x2="10" y2="20" />
+            </svg>
+        ),
+        description: 'End-to-end MERN engineering — advanced JavaScript and React.js on the front, Node.js, Express and MongoDB behind it, closing on a hands-on full-stack project.',
+        highlights: [
+            'React hooks, routing & Context API state',
+            'REST APIs with JWT auth & Mongoose'
+        ],
+        tags: ['Advanced JavaScript', 'React.js & Hooks', 'Node.js & Express', 'MongoDB & Mongoose', 'JWT Auth'],
+        courseIndex: 0,
+    },
+    {
+        id: 'driveready-flutter',
+        programId: 'driveready',
+        title: 'Google Flutter',
+        category: 'dev',
+        categoryLabel: 'Mobile App',
+        programName: 'Drive Ready Program',
+        programYear: '3rd Year',
+        modulesCount: '5 Modules',
+        accentColor: 'var(--srkr-secondary)',
+        accentGradient: 'linear-gradient(135deg, var(--srkr-tertiary) 0%, var(--srkr-secondary) 100%)',
+        accentBg: 'var(--srkr-bg-warm-tint)',
+        icon: (
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                <line x1="12" y1="18" x2="12.01" y2="18" />
+            </svg>
+        ),
+        description: 'Cross-platform Android and iOS development from Dart fundamentals through the Flutter widget tree, Material Design, Provider state management and live REST APIs.',
+        highlights: [
+            'Android & iOS apps from one Dart codebase',
+            'Material Design UI with Provider state'
+        ],
+        tags: ['Dart', 'Dart OOP', 'Flutter SDK', 'Material Design', 'Provider & REST'],
+        courseIndex: 1,
+    },
+    {
+        id: 'driveready-cloud-devops',
+        programId: 'driveready',
+        title: 'AWS Cloud and DevOps',
+        category: 'cloud',
+        categoryLabel: 'Cloud & DevOps',
+        programName: 'Drive Ready Program',
+        programYear: '3rd Year',
+        modulesCount: '3 Modules',
+        accentColor: 'var(--srkr-tertiary)',
+        accentGradient: 'linear-gradient(135deg, var(--srkr-secondary) 0%, var(--srkr-tertiary) 100%)',
+        accentBg: 'var(--srkr-bg-warm-offwhite)',
+        icon: (
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />
+            </svg>
+        ),
+        description: 'Core AWS architecture — IAM, VPC, EC2, S3, RDS and Lambda — paired with the DevOps toolchain: Git workflows, Docker, Jenkins / GitHub Actions pipelines and Terraform.',
+        highlights: [
+            'IAM, VPC, EC2, S3, RDS & Lambda hands-on',
+            'Docker, Terraform & end-to-end CI/CD pipelines'
+        ],
+        tags: ['AWS Core (EC2/S3/VPC)', 'IAM & Security Groups', 'Docker', 'Terraform IaC', 'CLF-C02 Prep'],
+        courseIndex: 2,
     },
     {
         id: 'bamboo-c',

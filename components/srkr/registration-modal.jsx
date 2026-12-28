@@ -74,6 +74,9 @@ const EMPTY_FORM = {
     cgpa: '',
     activeBacklogs: '',
     timeSlot: '',
+    // The technology a Drive Ready student picks. Holds the catalogue KEY, not
+    // the label — the API re-validates against the key.
+    technology: '',
     eapcetRank: '',
     jeeRank: ''
 };
@@ -449,6 +452,7 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
     const gated = program.eligibility === 'skillup-roster';
     const blocked = Boolean(identity?.alreadyRegistered);
     const slotLabel = (key) => program.timeSlots?.find((s) => s.key === key)?.label || '';
+    const techLabel = (key) => program.technologies?.find((t) => t.key === key)?.label || '';
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -496,6 +500,7 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
             cgpa: '',
             activeBacklogs: '',
             timeSlot: '',
+            technology: '',
             eapcetRank: '',
             jeeRank: ''
         }));
@@ -539,7 +544,16 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
                   activeBacklogs: formData.activeBacklogs.trim(),
                   timeSlot: formData.timeSlot
               }
-            : { ...values };
+            : {
+                  ...values,
+                  // `values` carries the RESOLVED LABELS for the key-based pickers
+                  // (that is what gets stored on the record), but the API re-runs
+                  // validateRegistration against the KEYS. Send those back, or a
+                  // valid choice would come home as "please choose one of the
+                  // technologies on offer".
+                  ...(program.technologies ? { technology: formData.technology } : {}),
+                  ...(program.timeSlots ? { timeSlot: formData.timeSlot } : {})
+              };
 
         try {
             const response = await fetch('/api/register', {
@@ -613,10 +627,16 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
 
     // "edited" tag next to a label once a pre-filled value has been changed.
     // The two numeric academic inputs — shared by the quick form and the full form.
-    const renderAcademicInputs = () => (
+    // `required` is false on an intake that asks for these but accepts a blank
+    // (`academics: 'optional'`). A blank is then stored as null, not as zero.
+    const renderAcademicInputs = (required = true) => (
         <div className="srkr-reg-row-2">
             <div className="srkr-reg-field">
-                <label htmlFor="cgpa">Overall CGPA <span className="required">*</span></label>
+                <label htmlFor="cgpa">
+                    Overall CGPA {required
+                        ? <span className="required">*</span>
+                        : <small className="srkr-reg-hint">(optional)</small>}
+                </label>
                 <div className="srkr-reg-input-wrap">
                     <span className="srkr-reg-input-icon">
                         <svg {...ico}><path d="M22 10 12 5 2 10l10 5 10-5Z" /><path d="M6 12v5c0 1 2.7 2.5 6 2.5s6-1.5 6-2.5v-5" /></svg>
@@ -637,8 +657,8 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
 
             <div className="srkr-reg-field">
                 <label htmlFor="activeBacklogs">
-                    Number of active backlogs <span className="required">*</span>
-                    <small className="srkr-reg-hint"> (0 if none)</small>
+                    Number of active backlogs {required && <span className="required">*</span>}
+                    <small className="srkr-reg-hint"> {required ? '(0 if none)' : '(optional — 0 if none)'}</small>
                 </label>
                 <div className="srkr-reg-input-wrap">
                     <span className="srkr-reg-input-icon">
@@ -692,6 +712,45 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
                 })}
             </div>
             {errors.timeSlot && <span className="srkr-reg-error">{errors.timeSlot}</span>}
+        </div>
+    );
+
+    // The one technology the student will train on. Same radio-card pattern as the
+    // time slots, but the labels are long sentences rather than clock times, so it
+    // gets its own grid that wraps instead of forcing one line. With five cards an
+    // odd one out would sit alone in a 2-up grid — the CSS spans the last card
+    // across both columns so the block always ends square.
+    const renderTechnologies = () => (
+        <div className={`srkr-reg-field srkr-reg-slots ${errors.technology ? 'has-error' : ''}`}>
+            <label id="srkr-reg-tech-label">
+                Which technology do you want to train on? <span className="required">*</span>
+                <small className="srkr-reg-hint"> (Pick one — this is the track you will be placed into)</small>
+            </label>
+            <div className="srkr-reg-tech-grid" role="radiogroup" aria-labelledby="srkr-reg-tech-label">
+                {program.technologies.map((t) => {
+                    const active = formData.technology === t.key;
+                    return (
+                        <button
+                            key={t.key}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            className={`srkr-reg-slot srkr-reg-tech ${active ? 'active' : ''}`}
+                            onClick={() => selectValue('technology', t.key)}
+                        >
+                            <span className="srkr-reg-slot-ic" aria-hidden="true">
+                                <svg {...ico}><polyline points="16 18 22 12 16 6" /><polyline points="8 6 2 12 8 18" /></svg>
+                            </span>
+                            <span className="srkr-reg-slot-body">
+                                <strong>{t.label}</strong>
+                                {t.blurb && <small>{t.blurb}</small>}
+                            </span>
+                            <span className="srkr-reg-slot-dot" aria-hidden="true" />
+                        </button>
+                    );
+                })}
+            </div>
+            {errors.technology && <span className="srkr-reg-error">{errors.technology}</span>}
         </div>
     );
 
@@ -1212,18 +1271,30 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
                                 {errors.programKey && <span className="srkr-reg-error">{errors.programKey}</span>}
                             </div>
 
-                            {/* Row 7: Academic details — mandatory for programs that collect them */}
+                            {/* Row 7: Technology — for an intake built around choosing one
+                                (`technologies` in REGISTRATION_PROGRAMS; today Drive Ready).
+                                Sits directly under the program picker because it is part of
+                                choosing the program, not an afterthought. */}
+                            {program.technologies && renderTechnologies()}
+
+                            {/* Row 8: Academic details. `academics: true` makes both
+                                mandatory (Moon Coder); `'optional'` shows them and accepts
+                                a blank (Drive Ready), which is stored as null, not zero. */}
                             {program.academics && (
                                 <div className="srkr-reg-field srkr-reg-academics">
                                     <label>
-                                        Academic Details <span className="required">*</span>
-                                        <small className="srkr-reg-hint"> (Both fields are mandatory)</small>
+                                        Academic Details {program.academics === true && <span className="required">*</span>}
+                                        <small className="srkr-reg-hint">
+                                            {program.academics === true
+                                                ? ' (Both fields are mandatory)'
+                                                : ' (Optional — campus drives usually ask for both, so fill them in if you know them)'}
+                                        </small>
                                     </label>
-                                    {renderAcademicInputs()}
+                                    {renderAcademicInputs(program.academics === true)}
                                 </div>
                             )}
 
-                            {/* Row 8: Class time slot — for programs that offer them */}
+                            {/* Row 9: Class time slot — for programs that offer them */}
                             {program.timeSlots && renderTimeSlots()}
 
                             {/* Mapped program live preview */}
@@ -1309,6 +1380,11 @@ const RegistrationModal = ({ isOpen, onClose, initialProgramKey }) => {
                                 ['Gender', formData.gender],
                                 ['Residence', formData.residenceType],
                                 ['Has Laptop', formData.hasLaptop],
+                                // Drive Ready's headline answer — named before the academics
+                                // because it is the thing the student actually chose.
+                                program.technologies ? ['Technology Track', techLabel(formData.technology)] : null,
+                                // Optional on some intakes: a blank drops out via the filter
+                                // below rather than showing as an empty row.
                                 program.academics ? ['Overall CGPA', formData.cgpa] : null,
                                 program.academics ? ['Active Backlogs', formData.activeBacklogs] : null,
                                 ['SkillUp Batch', formData.batch || identity?.batch],
