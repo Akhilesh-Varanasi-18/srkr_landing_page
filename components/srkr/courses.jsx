@@ -240,6 +240,60 @@ const coursesList = [
         courseIndex: 2,
     },
     {
+        id: 'driveready-salesforce',
+        programId: 'driveready',
+        title: 'Salesforce Administration',
+        category: 'cloud',
+        categoryLabel: 'CRM Admin',
+        programName: 'Drive Ready Program',
+        programYear: '3rd Year',
+        modulesCount: '6 Modules',
+        accentColor: 'var(--srkr-primary)',
+        accentGradient: 'linear-gradient(135deg, var(--srkr-secondary) 0%, var(--srkr-primary) 100%)',
+        accentBg: 'var(--srkr-bg-coral-tint)',
+        icon: (
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+        ),
+        description: 'No-code CRM administration from first principles — org setup, users and security, custom objects, sales and support records, data imports, reports and Flow Builder automation.',
+        highlights: [
+            'Custom objects, page layouts & validation rules',
+            'Flow Builder automation & Agentforce AI agents'
+        ],
+        tags: ['CRM Basics', 'Users & Security', 'Custom Objects', 'Reports & Dashboards', 'Admin Cert Prep'],
+        courseIndex: 3,
+    },
+    {
+        id: 'driveready-servicenow',
+        programId: 'driveready',
+        title: 'ServiceNow ITSM – CSA & CAD',
+        category: 'cloud',
+        categoryLabel: 'Platform Eng',
+        programName: 'Drive Ready Program',
+        programYear: '3rd Year',
+        modulesCount: '10 Modules',
+        accentColor: 'var(--srkr-secondary)',
+        accentGradient: 'linear-gradient(135deg, var(--srkr-tertiary) 0%, var(--srkr-secondary) 100%)',
+        accentBg: 'var(--srkr-bg-warm-tint)',
+        icon: (
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+        ),
+        description: 'The full CSA → CAD path: platform navigation and instance configuration, Incident / Change / Problem Management and CMDB, then GlideRecord scripting, Client Scripts, scoped apps and REST / SOAP integrations.',
+        highlights: [
+            'CSA: ITSM processes, CMDB & Flow Designer',
+            'CAD: Glide APIs, scoped apps & ATF testing'
+        ],
+        tags: ['Now Platform', 'Incident & Change', 'CMDB', 'GlideRecord Scripting', 'CSA & CAD Prep'],
+        courseIndex: 4,
+    },
+    {
         id: 'bamboo-c',
         programId: 'bamboo',
         title: 'C Programming & Logic Building',

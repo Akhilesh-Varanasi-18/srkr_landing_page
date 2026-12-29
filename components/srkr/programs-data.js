@@ -1194,12 +1194,12 @@ export const programsData = [
     // usual two-flag operation: a flag on this card AND a matching program in
     // lib/registration-schema.js, which is what the form and API enforce.
     //
-    // Five technologies are offered. Three have syllabi today. Salesforce and
-    // ServiceNow are still to come and sit commented at the END of `courses`
-    // on purpose — the "Courses We Offer" cards address a syllabus by its
-    // position in this array (`courseIndex` in components/srkr/courses.jsx),
-    // so anything inserted ahead of AWS would silently open the wrong syllabus.
-    // Keep the two placeholders last and the live indexes stay 0, 1, 2.
+    // All five technologies now carry a syllabus (Salesforce and ServiceNow
+    // landed 2026-12-29). They are ordered Full Stack, Flutter, AWS, Salesforce,
+    // ServiceNow — NOT the marketing order — because the "Courses We Offer"
+    // cards address a syllabus by its position in this array (`courseIndex` in
+    // components/srkr/courses.jsx). Reordering silently makes a card open the
+    // wrong syllabus, so add to the end rather than inserting.
     // =====================================================================
     {
         id: 'driveready',
@@ -1525,43 +1525,271 @@ export const programsData = [
                         ]
                     }
                 ]
+            },
+            // ── Salesforce and ServiceNow, supplied 2026-12-29 ────────────────
+            // These two sit LAST in the array on purpose: the "Courses We Offer"
+            // cards address a syllabus by its position here (`courseIndex` in
+            // components/srkr/courses.jsx), so they take 3 and 4 and nothing ahead
+            // of them shifts. Do not reorder to match the marketing order.
+            //
+            // Both arrived AI-clean — no Now Assist, no GenAI Controller, no AI
+            // Agent Studio (the parked AI Ready ServiceNow syllabus above still has
+            // all three; it is the AI-track version and is NOT the base for this
+            // one). Virtual Agent and Agentforce are kept deliberately: they are
+            // first-party capabilities of their own platforms and are examinable on
+            // the CSA and Platform Administrator tracks, which is exactly the
+            // "AI that comes with the technology is fine" side of the Drive Ready
+            // rule — unlike a bolt-on "AI Integration" module, which is not.
+            {
+                id: 'driveready-salesforce',
+                title: 'Salesforce Administration – Beginner to Certified',
+                level: 'Beginner',
+                prerequisites: 'Basic computer and internet skills. No coding or Salesforce experience needed.',
+                overview: 'Learn Salesforce step by step, from what a CRM is to setting up users, data, security, reports, automation and Agentforce AI. Every module uses simple language and hands-on practice, and the course ends with a project and Platform Administrator exam prep.',
+                outcomes: [
+                    'Explain what a CRM is and how companies use Salesforce',
+                    'Find your way around Salesforce and set up a company\'s basic settings',
+                    'Add users and control what each person can see and do',
+                    'Create custom objects, fields and page layouts without coding',
+                    'Manage leads, sales deals and customer support cases',
+                    'Import, clean and back up data safely',
+                    'Build reports and dashboards that answer business questions',
+                    'Automate everyday work using Flow Builder and approvals',
+                    'Understand Agentforce and set up a simple AI agent',
+                    'Complete a mini project and prepare for the Platform Administrator exam'
+                ],
+                modules: [
+                    {
+                        moduleNumber: 'Module 1',
+                        title: 'Salesforce Basics & Company Setup',
+                        duration: 'Admin Track',
+                        topics: [
+                            'What Is a CRM and What Does an Admin Do?',
+                            'Creating Your Free Practice Org',
+                            'Moving Around: Apps, Tabs, Search and List Views',
+                            'Key Words: Org, Object, Record and Field',
+                            'Company Settings: Time Zone, Currency and Business Hours'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 2',
+                        title: 'Users & Security',
+                        duration: 'Admin Track',
+                        topics: [
+                            'Adding, Editing and Deactivating Users',
+                            'Licences, Profiles and Permission Sets in Simple Terms',
+                            'Safe Login: Password Rules and Multi-Factor Authentication (MFA)',
+                            'Who Can See What: Object, Field and Record Access',
+                            'Organization-Wide Defaults, Role Hierarchy and Sharing Rules'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 3',
+                        title: 'Build Without Code',
+                        duration: 'Admin Track',
+                        topics: [
+                            'Standard Objects vs Custom Objects',
+                            'Creating Objects, Tabs and Fields',
+                            'Linking Objects: Lookup and Master-Detail',
+                            'Formula Fields and Validation Rules',
+                            'Page Layouts and Record Types',
+                            'Building Pages and Apps with Lightning App Builder'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 4',
+                        title: 'Sales, Support & Teamwork',
+                        duration: 'Admin Track',
+                        topics: [
+                            'Leads and Campaigns: Finding New Customers',
+                            'Accounts, Contacts and Opportunities',
+                            'Products and Price Books',
+                            'Cases, Queues and Assignment Rules',
+                            'Creating Cases from Email and Web Forms',
+                            'Tasks, Calendar, Email Templates and Mobile App',
+                            'Adding Ready-Made Apps from AppExchange'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 5',
+                        title: 'Data, Reports & Dashboards',
+                        duration: 'Admin Track',
+                        topics: [
+                            'Preparing a Clean Excel or CSV File',
+                            'Importing Data with Data Import Wizard and Data Loader',
+                            'Stopping Duplicates and Backing Up Data',
+                            'Creating Reports with Filters and Groups',
+                            'Adding Charts and Building a Dashboard',
+                            'Sharing and Scheduling Reports'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 6',
+                        title: 'Automation, Agentforce & Final Project',
+                        duration: 'Admin Track',
+                        topics: [
+                            'Flow Builder: Update a Field Automatically',
+                            'Screen Flows, Scheduled Flows and Email Alerts',
+                            'Approval Processes',
+                            'Agentforce: Create and Test a Simple AI Agent',
+                            'AI Safety and Why Good Data Matters',
+                            'Mini Project',
+                            'Platform Administrator Revision and Mock Tests'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'driveready-servicenow',
+                // Supplied as 'ITSM CSA & CAD – Complete Learning Program'. Prefixed
+                // with the platform name because this string is the whole heading on
+                // the "Courses We Offer" card and in the syllabus modal — without it
+                // the card never says ServiceNow, while the registration form offers
+                // the track under exactly that name.
+                title: 'ServiceNow ITSM – CSA & CAD Complete Learning Program',
+                level: 'Beginner to Advanced',
+                prerequisites: 'Basic computer knowledge, understanding of web applications, and logical thinking. No prior ServiceNow experience required.',
+                overview: 'A comprehensive learning program covering ITSM platform administration, ITSM processes, instance configuration, data management, automation, JavaScript, Glide APIs, application development, security, and integrations.',
+                outcomes: [
+                    'Navigate the ITSM platform and understand its architecture',
+                    'Understand ITSM instances, platform capabilities, and services',
+                    'Configure applications, lists, forms, filters, and tags',
+                    'Understand Incident, Change, and Problem Management',
+                    'Create reports, dashboards, and notifications',
+                    'Understand Knowledge Management and Service Catalog',
+                    'Explore Flow Designer and Virtual Agent',
+                    'Understand tables, data schema, and CMDB',
+                    'Work with UI Policies, Business Rules, and Update Sets',
+                    'Understand JavaScript and Glide APIs',
+                    'Develop application functionality using Client Scripts and UI Actions',
+                    'Work with REST APIs, SOAP APIs, and Scoped Applications',
+                    'Understand Script Includes, GlideAggregate, ATF, and Git Integration'
+                ],
+                modules: [
+                    {
+                        moduleNumber: 'Module 1',
+                        title: 'Platform Overview and Navigation',
+                        duration: 'CSA Track',
+                        topics: [
+                            'ServiceNow Platform overview',
+                            'Platform capabilities and services',
+                            'The ServiceNow Instance',
+                            'Next Experience Unified Navigation'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 2',
+                        title: 'Instance Configuration',
+                        duration: 'CSA Track',
+                        topics: [
+                            'Installing applications and plugins',
+                            'Personalizing/customizing the instance',
+                            'Common user interfaces in the Platform'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 3',
+                        title: 'Configuring Applications for Collaboration',
+                        duration: 'CSA Track',
+                        topics: [
+                            'Lists, Filters, and Tags',
+                            'List and Forms',
+                            'Form Configuration',
+                            'Incident Management',
+                            'Change Management',
+                            'Problem Management',
+                            'Visual Task Boards (VTBs)',
+                            'Reporting, Dashboards',
+                            'Notifications'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 4',
+                        title: 'Self Service & Automation',
+                        duration: 'CSA Track',
+                        topics: [
+                            'Knowledge Management',
+                            'Service Catalog',
+                            'Flow Designer',
+                            'Virtual Agent'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 5',
+                        title: 'Database Management',
+                        duration: 'CSA Track',
+                        topics: [
+                            'Data Schema and importing data',
+                            'Application/Access Control',
+                            'Tables',
+                            'CMDB'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 6',
+                        title: 'Data Migration and Integration',
+                        duration: 'CSA Track',
+                        topics: [
+                            'UI Policies',
+                            'Business Rules',
+                            'System update sets',
+                            'Scripting Basic'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 7',
+                        title: 'Application Automation',
+                        duration: 'CAD Track',
+                        topics: [
+                            'JavaScript Fundamentals',
+                            'Glide API',
+                            'Glide Record',
+                            'Glide Form',
+                            'Glide User',
+                            'Client Script'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 8',
+                        title: 'Application User Interface',
+                        duration: 'CAD Track',
+                        topics: [
+                            'UI Actions',
+                            'Schedule Jobs',
+                            'ACL',
+                            'Notifications',
+                            'Business Rules'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 9',
+                        title: 'Designing & Creating Application',
+                        duration: 'CAD Track',
+                        topics: [
+                            'Glide Ajax',
+                            'UI Policies',
+                            'SLA and SLM\'S',
+                            'REST & SOAP APIs',
+                            'Scoped Applications & Studio'
+                        ]
+                    },
+                    {
+                        moduleNumber: 'Module 10',
+                        title: 'Advanced Application Development',
+                        duration: 'CAD Track',
+                        topics: [
+                            'Script Includes',
+                            'GlideAggregate',
+                            'Custom Tables and Table Relationships',
+                            'UI Pages and UI Macros',
+                            'Advanced ACLs and Cross-Scope Security',
+                            'Import Sets and Transform Maps',
+                            'Automated Test Framework (ATF)',
+                            'Source Control and Git Integration'
+                        ]
+                    }
+                ]
             }
-            // ── PENDING SYLLABI ───────────────────────────────────────────────
-            // Salesforce and ServiceNow are the other two Drive Ready technologies.
-            // Their syllabi have not been supplied yet, so they are not shipped as
-            // empty cards. Paste each one in place of its skeleton, drop the comment
-            // fence, and add the matching "Courses We Offer" card in
-            // components/srkr/courses.jsx with `courseIndex: 3` and `4` — the two
-            // positions these take. Keep them LAST in this array; inserting a course
-            // ahead of AWS Cloud and DevOps shifts its index and its course card
-            // would then open the wrong syllabus.
-            //
-            // Note the ServiceNow syllabus parked with the AI Ready program above is
-            // the AI-track version (Now Assist, GenAI Controller, AI Agent Studio).
-            // The Drive Ready one must have all of that stripped out.
-            //
-            // ,{
-            //     id: 'driveready-salesforce',
-            //     title: 'Salesforce',
-            //     level: '',
-            //     prerequisites: '',
-            //     overview: '',
-            //     outcomes: [],
-            //     modules: [
-            //         { moduleNumber: 'Module 1', title: '', topics: [] }
-            //     ]
-            // },
-            // {
-            //     id: 'driveready-servicenow',
-            //     title: 'ServiceNow',
-            //     level: '',
-            //     prerequisites: '',
-            //     overview: '',
-            //     outcomes: [],
-            //     modules: [
-            //         { moduleNumber: 'Module 1', title: '', topics: [] }
-            //     ]
-            // }
         ]
     },
     {
