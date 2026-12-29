@@ -196,7 +196,7 @@ const coursesList = [
         categoryLabel: 'Mobile App',
         programName: 'Drive Ready Program',
         programYear: '3rd Year',
-        modulesCount: '5 Modules',
+        modulesCount: '6 Modules',
         accentColor: 'var(--srkr-secondary)',
         accentGradient: 'linear-gradient(135deg, var(--srkr-tertiary) 0%, var(--srkr-secondary) 100%)',
         accentBg: 'var(--srkr-bg-warm-tint)',

@@ -1415,13 +1415,25 @@ export const programsData = [
                             'HTTP package, REST API calls & JSON model serialization',
                             'Error handling, network timeouts & async loading states'
                         ]
+                    },
+                    {
+                        // Added back on request 2026-12-29, having been stripped out when
+                        // this syllabus was derived from the AI Ready one. It is the one
+                        // place Drive Ready teaches a model API directly rather than a
+                        // platform's own built-in AI, so if the "no exclusive AI" rule is
+                        // ever re-tightened, this module is what it applies to.
+                        moduleNumber: 'Module 6',
+                        title: 'AI API Integration & AI Chatbot',
+                        topics: [
+                            'Connecting OpenAI & Google Gemini APIs using http/dio',
+                            'AI Chatbot UI: Message bubbles, typing indicators, chat history'
+                        ]
                     }
-                    // Parked with the AI Ready version of this course: 'AI API Integration
-                    // & AI Chatbot' and 'Claude AI Training & Prompt Mastery' are AI-track
-                    // modules and do not belong here. 'App Deployment & Publishing'
-                    // (Play Store / App Store signing and release) was also dropped from
-                    // the supplied Drive Ready syllabus — restore it as Module 6, and add
-                    // back the matching outcome, if the track is ever lengthened.
+                    // Still parked from the AI Ready version: 'Claude AI Training & Prompt
+                    // Mastery'. 'App Deployment & Publishing' (Play Store / App Store
+                    // signing and release) was dropped from the supplied Drive Ready
+                    // syllabus — restore it as Module 7, with the matching outcome, if
+                    // the track is ever lengthened.
                 ]
             },
             {
@@ -1496,7 +1508,8 @@ export const programsData = [
                             // 'Kubernetes & Amazon EKS: Pods, Deployments, Services & Helm Charts',
                             'Infrastructure as Code (IaC) with Terraform & CloudFormation',
                             // 'Configuration Management with Ansible & DevSecOps Security Scanning',
-                            'Hands-on Project: End-to-End CI/CD Pipeline Deploying App to EC2'
+                            'Hands-on Project: End-to-End CI/CD Pipeline Deploying App to EC2',
+                            'Build Tools & Monitoring - Maven, Monitoring Tools'
                         ]
                     },
                     // {
